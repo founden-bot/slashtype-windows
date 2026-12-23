@@ -26,11 +26,11 @@ Installers:
 locale = head("defaultLocale") + """PackageLocale: en-US
 Publisher: O-mega Enterprise, Inc.
 PublisherUrl: https://slashtype.co
-PublisherSupportUrl: https://slashtype.co/windows
+PublisherSupportUrl: https://slashtype.co
 PrivacyUrl: https://slashtype.co/legal/privacy
 Author: O-mega Enterprise, Inc.
 PackageName: Slashtype
-PackageUrl: https://slashtype.co/windows
+PackageUrl: https://github.com/founden-bot/slashtype-windows
 License: Proprietary
 LicenseUrl: https://slashtype.co/legal/terms
 Copyright: Copyright (c) 2026 O-mega Enterprise, Inc.
