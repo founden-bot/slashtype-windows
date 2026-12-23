@@ -1,0 +1,30 @@
+name: walk
+# The app on a real PC connects to an account on slashtype.co, reads its library, adds, changes and deletes a snippet.
+on:
+  workflow_dispatch:
+    inputs:
+      build: { description: "Build number (the n of build-n)", required: true }
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  walk:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - shell: pwsh
+        run: |
+          $tag = "build-${{ inputs.build }}"
+          gh release download $tag -p kit.zip; 7z x -bso0 kit.zip
+          New-Item walk -ItemType Directory | Out-Null
+          $env:SLASHTYPE_HOME = "$PWD\walk-home"; $env:SLASHTYPE_WALK = "$PWD\walk"
+          Start-Process app\Slashtype.exe
+          foreach ($i in 1..60) { if (Test-Path walk\code.txt) { break }; Start-Sleep 1 }
+          gh release upload $tag walk\code.txt --clobber
+          foreach ($i in 1..480) { if ((Get-Content walk\walk.txt -ErrorAction Ignore) -match 'DONE|stopped|WRONG') { break }; Start-Sleep 1 }
+          Start-Sleep 2; Get-Content walk\walk.txt; Get-Content walk-home\Slashtype.log
+          gh release upload $tag walk\walk.txt --clobber
+          gh release delete-asset $tag code.txt -y
+          Start-Process app\Slashtype.exe -ArgumentList '--quit' -Wait

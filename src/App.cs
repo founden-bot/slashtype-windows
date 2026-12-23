@@ -123,6 +123,8 @@ namespace Slashtype
                 if (!Edition.IsStore && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") == null) Slashtype.Startup.On = true;
             }
             if (!background) OpenWindow(false);
+            var walk = Environment.GetEnvironmentVariable("SLASHTYPE_WALK");
+            if (walk != null && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) _ = Walk.Run(library, walk);
         }
 
         private void OnPower(object sender, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(new Action(() => _ = library.Poll())); }
