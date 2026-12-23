@@ -1,0 +1,43 @@
+# Looks at the phrase file PhraseExpress writes on a new PC, so the import can read a person's own file.
+name: phraseexpress
+on: workflow_dispatch
+jobs:
+  look:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - name: Install PhraseExpress and let it write its first file
+        shell: pwsh
+        run: |
+          $setup = "$env:RUNNER_TEMP\pex.exe"
+          Invoke-WebRequest https://www.phraseexpress.com/PhraseExpressSetup.exe -OutFile $setup -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+          Get-AuthenticodeSignature $setup | Format-List Status, @{n='By';e={$_.SignerCertificate.Subject}}
+          Get-Item $setup | Format-List Length
+          Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait
+          $exe = Get-ChildItem 'C:\Program Files*\PhraseExpress\*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          $exe | Format-List FullName, Length
+          if (-not (Get-Process phraseexpress -ErrorAction SilentlyContinue)) { Start-Process $exe.FullName }
+          Start-Sleep 45
+          Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
+          Get-ChildItem $env:USERPROFILE, $env:ProgramData, $exe.DirectoryName -Recurse -Force -Include *.pexdb, *.pxp, *.pex*, phrases* -ErrorAction SilentlyContinue | Format-Table FullName, Length -AutoSize | Out-String -Width 200
+      - name: What is in it
+        shell: pwsh
+        run: |
+          @'
+          import glob, os, sqlite3, shutil, sys
+          roots = [os.environ["USERPROFILE"], os.environ["ProgramData"], r"C:\Program Files", r"C:\Program Files (x86)"]
+          seen = [p for r in roots for p in glob.glob(r + "/**/*.pexdb", recursive=True)]
+          for n, p in enumerate(seen):
+              copy = os.path.join(os.environ["RUNNER_TEMP"], f"c{n}.db"); shutil.copy(p, copy)
+              print("FILE", p, os.path.getsize(p), open(copy, "rb").read(48))
+              for w in ("-wal",):
+                  if os.path.exists(p + w): shutil.copy(p + w, copy + w)
+              try:
+                  db = sqlite3.connect(copy)
+                  for name, sql in db.execute("select name, sql from sqlite_master where type='table'"):
+                      count = db.execute(f'select count(*) from "{name}"').fetchone()[0]
+                      print("TABLE", name, count, (sql or "")[:900].replace("\n", " "))
+              except Exception as e:
+                  print("NOT PLAIN SQLITE", e)
+          '@ | Set-Content look.py
+          python look.py
