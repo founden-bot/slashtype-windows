@@ -135,12 +135,12 @@ internal static class LiveTest
     /// <summary>The same typing with Slashtype not running: what the app itself makes of it on this machine.</summary>
     static void Alone(Target t, Process app)
     {
-        app.Kill(); app.WaitForExit(); Say("== " + t.Name + " alone");
+        Process.Start(new ProcessStartInfo(app.MainModule.FileName, "--quit") { UseShellExecute = false }).WaitForExit(9000); app.WaitForExit(3000); Say("== " + t.Name + " alone");
         int lost = 0, all = 0;
         foreach (var gap in new[] { 35, 0 }) for (int i = 0; i < 12; i++)
         {
             var keys = i % 3 == 0 ? "Call me now please" : i % 3 == 1 ? "a/thanks see you ok" : "call 0201234567 today";
-            t.Clear(); Thread.Sleep(300); Type(keys, gap); Thread.Sleep(900); var got = t.Read(); all++;
+            if (GetForegroundWindow() != t.Window) { SetForegroundWindow(t.Window); Thread.Sleep(900); if (GetForegroundWindow() != t.Window) { Say("alone   not in front"); continue; } } t.Clear(); Thread.Sleep(300); Type(keys, gap); Thread.Sleep(900); var got = t.Read(); all++;
             if (got != keys) { lost++; Say("alone   gap " + gap + ": got <" + got + "> want <" + keys + ">"); }
         }
         Say("alone: " + lost + " of " + all + " came out wrong");
