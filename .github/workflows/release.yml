@@ -19,5 +19,5 @@ jobs:
           gh release download "build-${{ inputs.build }}" -p "Slashtype-Setup-$V.exe"
           SHA=$(sha256sum "Slashtype-Setup-$V.exe" | cut -d' ' -f1)
           printf 'Type `/addr` in any app on your PC and it becomes the whole address.\n\nOpen `Slashtype-Setup-%s.exe` to install it, for you alone and without an administrator. Windows 10 (1903) or later, x64 and Arm.\n\nSHA-256: `%s`\n\nMore: https://slashtype.co/windows\n' "$V" "$SHA" > notes.md
-          TAG=$(gh api "repos/$GH_REPO/git/ref/tags/build-${{ inputs.build }}" --jq .object.sha)
-          gh release create "v$V" "Slashtype-Setup-$V.exe" --title "Slashtype $V for Windows" --notes-file notes.md --target "$TAG" --latest
+          # The tag goes on main: GitHub refuses one on an older commit once a workflow has changed since.
+          gh release create "v$V" "Slashtype-Setup-$V.exe" --title "Slashtype $V for Windows" --notes-file notes.md --target main --latest
