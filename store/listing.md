@@ -1,6 +1,6 @@
 # Slashtype on the Microsoft Store: every field of the submission
 
-App: MSIX, reserved name "Slashtype: Text Expander" (second reserved name "Slashtype"). Package: Slashtype-1.1.1.msix (release build-30) (neutral: one package for x64, x86 and Arm64). Microsoft signs it.
+App: MSIX, reserved name "Slashtype: Text Expander" (second reserved name "Slashtype"). Package: Slashtype-1.1.2.msix (release build-33) (neutral: one package for x64, x86 and Arm64). Microsoft signs it.
 
 ## Pricing and availability
 Free. All markets. Discoverable in the Store. Release as soon as it passes certification. No trial, no add-ons.

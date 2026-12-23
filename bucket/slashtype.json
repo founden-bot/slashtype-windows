@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Text expander for Windows. Type a short keyword such as /sig in any app and it becomes the full text.",
   "homepage": "https://slashtype.co/windows",
   "license": {
@@ -10,8 +10,8 @@
     "Slashtype is installed for your Windows account by its own installer, and it keeps itself up to date.",
     "Open Slashtype from the Start menu: change a sample snippet and type its keyword in any app."
   ],
-  "url": "https://github.com/founden-bot/slashtype-windows/releases/download/v1.1.1/Slashtype-Setup-1.1.1.exe#/slashtype-setup.exe",
-  "hash": "55c6c81b545f156d1bc51f7b18c3e94e286c5fa4958844441151ebd70dae3159",
+  "url": "https://github.com/founden-bot/slashtype-windows/releases/download/v1.1.2/Slashtype-Setup-1.1.2.exe#/slashtype-setup.exe",
+  "hash": "0e2753c1c212045d0b431b11657c666f47eaf8b4a78509ebe6cfe8c334e11178",
   "installer": {
     "script": [
       "$setup = Start-Process -FilePath \"$dir\\slashtype-setup.exe\" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru",
