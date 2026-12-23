@@ -83,10 +83,12 @@ namespace Slashtype
                     foreach (var k in kept) if (k.Key == Native.CF_UNICODETEXT) text = Encoding.Unicode.GetString(k.Value).Split('\0')[0];
                     return;
                 }
-                if (!Open() && !Open() && !Open()) return; // another program can have it open for a moment: up to 0.9 seconds
+                bool open = false; // another program can have it open for a moment: up to 2.4 seconds
+                for (int i = 0; i < 8 && !open; i++) open = Open();
+                if (!open) { Log.Write("clipboard: another program kept it open"); return; }
                 try { var h = Native.GetClipboardData(Native.CF_UNICODETEXT); if (h != IntPtr.Zero) text = Encoding.Unicode.GetString(Copy(h)).Split('\0')[0]; }
                 finally { Native.CloseClipboard(); }
-            }, 1000);
+            }, 3000);
             return text;
         }
 
