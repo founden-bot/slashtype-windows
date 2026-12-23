@@ -12,5 +12,5 @@ jobs:
         run: |
           Stop-Process -Name WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OneDrive, OneDriveSetup, wsl -Force -ErrorAction Ignore
           "set by this Windows: '$((Get-ItemProperty 'HKCU:\Control Panel\Desktop').LowLevelHooksTimeout)'"
-          Add-Type -Path tests\HookTimeout.cs -ReferencedAssemblies System.Windows.Forms, System.Drawing
+          Add-Type -IgnoreWarnings -Path tests\HookTimeout.cs -ReferencedAssemblies System.Windows.Forms, System.Drawing
           [HookTimeout]::Run()
