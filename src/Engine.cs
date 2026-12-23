@@ -280,10 +280,21 @@ namespace Slashtype
             while (letters)
             {
                 lock (gate) if (held.Count > 0) return;
-                if (unchecked(Environment.TickCount - letterAt) >= Settle) { letters = false; return; }
+                if (unchecked(Environment.TickCount - letterAt) >= Settle) { letters = false; Wake(); return; }
                 Thread.Sleep(5);
             }
         }
+
+        /// <summary>Notepad can go to sleep with the last letter still in its queue, until the next key (23 Dec 2026: seconds
+        /// later, in 2 of 22 long snippets; never with Slashtype closed). An empty message wakes it, twice to be sure.</summary>
+        private static void Wake()
+        {
+            var field = Native.LateField(Native.GetForegroundWindow());
+            if (field == IntPtr.Zero || NoWake) return;
+            Native.PostMessage(field, 0, IntPtr.Zero, IntPtr.Zero);
+            ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(400); Native.PostMessage(field, 0, IntPtr.Zero, IntPtr.Zero); });
+        }
+        private static readonly bool NoWake = Environment.GetEnvironmentVariable("SLASHTYPE_NO_WAKE") == "1"; // the live test's comparison
 
         /// <summary>One key that waited, to the app in front. Windows 11's Notepad loses keys that come right after a word
         /// ends (by itself too, with Slashtype closed, when they come without a pause), so there a letter goes to its field

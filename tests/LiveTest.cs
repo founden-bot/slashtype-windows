@@ -156,6 +156,23 @@ internal static class LiveTest
         Shot(t.Name.Split(' ')[0]);
     }
 
+    /// <summary>A long snippet and a letter right after it, again and again: how long until Notepad shows the letter.</summary>
+    static void LongOnes(Target t)
+    {
+        Say("== " + t.Name + ", a long snippet and a letter"); Front(t);
+        int late = 0, rounds = 0; long worst = 0; string want = "x " + Long + " y";
+        for (int i = 0; i < 24; i++)
+        {
+            if (GetForegroundWindow() != t.Window) { Front(t); if (GetForegroundWindow() != t.Window) continue; }
+            t.Clear(); Thread.Sleep(300); Type("x /long y", 35);
+            var clock = Stopwatch.StartNew(); Thread.Sleep(1500); string got = "";
+            while (clock.ElapsedMilliseconds < 9000) { got = (t.Read() ?? "").Replace("\r\n", "\n").Replace("\r", "\n"); if (got == want) break; Thread.Sleep(600); }
+            rounds++; long took = clock.ElapsedMilliseconds; worst = Math.Max(worst, took);
+            if (took > 4900) { late++; bad++; Say("long    " + took + " ms, " + (got == want ? "it came" : "got <" + Show(got) + ">")); }
+        }
+        Say("long: late or wrong in " + late + " of " + rounds + ", at most " + worst + " ms");
+    }
+
     /// <summary>The same typing with Slashtype not running: what the app itself makes of it on this machine.</summary>
     static void Alone(Target t, Process app)
     {
@@ -278,6 +295,7 @@ internal static class LiveTest
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
         File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
+        if (args.Length > 2 && args[2].StartsWith("longoff")) Environment.SetEnvironmentVariable("SLASHTYPE_NO_WAKE", "1");
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
         // A slow machine takes its time to start it: its window, which opens with it, must be there before the other app is.
         for (int i = 0; i < 100; i++) { try { if (File.ReadAllText(Path.Combine(home, "Slashtype.log")).Contains("watching keys") && Process.GetProcessById(app.Id).MainWindowHandle != IntPtr.Zero) break; } catch (Exception) { } Thread.Sleep(250); }
@@ -285,12 +303,12 @@ internal static class LiveTest
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");
-        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
+        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "long", new Func<Target>[] { Notepad } }, { "longoff", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
         foreach (var make in args.Length > 2 ? all[args[2].TrimEnd('2', '3', '4', '5')] : all.Values.SelectMany(a => a).ToArray())
         {
             try { // Closed before the app opens: closing it afterwards took the other window out of the front.
                 if (args.Length > 2 && args[2].StartsWith("plain")) { Process.Start(new ProcessStartInfo(args[0], "--quit") { UseShellExecute = false }).WaitForExit(9000); app.WaitForExit(5000); }
-                var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } if (args.Length > 2 && args[2].StartsWith("plain")) Alone(t, app); else Run(t); }
+                var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } if (args.Length > 2 && args[2].StartsWith("plain")) Alone(t, app); else if (args.Length > 2 && args[2].StartsWith("long")) LongOnes(t); else Run(t); }
             catch (Exception e) { Say("== stopped: " + e.GetType().Name + " " + e.Message); bad++; }
         }
         Say(bad == 0 ? "ALL RIGHT" : bad + " WRONG");
