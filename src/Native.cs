@@ -82,6 +82,19 @@ namespace Slashtype
         [DllImport("imm32.dll")] public static extern IntPtr ImmGetDefaultIMEWnd(IntPtr hwnd);
         [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
 
+        [StructLayout(LayoutKind.Sequential)] private struct GUITHREADINFO { public int size, flags; public IntPtr active, focus, capture, menu, move, caret; public int l, t, r, b; }
+        [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+        /// <summary>The text field in front when it is the one of Windows 11's Notepad, which looks at Ctrl and Shift later
+        /// than the keys they were pressed with (a paste became a bare v, a capital a small letter); else zero.</summary>
+        public static IntPtr LateField(IntPtr front)
+        {
+            var info = new GUITHREADINFO { size = Marshal.SizeOf(typeof(GUITHREADINFO)) };
+            if (!GetGUIThreadInfo(GetWindowThreadProcessId(front, out _), ref info) || info.focus == IntPtr.Zero) return IntPtr.Zero;
+            var name = new System.Text.StringBuilder(64); GetClassName(info.focus, name, 64);
+            return name.ToString().StartsWith("RichEditD2D", StringComparison.Ordinal) ? info.focus : IntPtr.Zero;
+        }
+        /// <summary>Where the text cursor stands in a classic text field, or -1.</summary>
+        public static long Caret(IntPtr field) => SendMessageTimeout(field, 0xB0, IntPtr.Zero, IntPtr.Zero, 2, 120, out var at) == IntPtr.Zero ? -1 : at.ToInt64();
         [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint thread, uint to, bool attach);
         private static readonly uint self = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         /// <summary>Whether a window is one of Slashtype's own.</summary>

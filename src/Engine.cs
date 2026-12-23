@@ -205,7 +205,13 @@ namespace Slashtype
                     key = held.Dequeue();
                     match = Read(key);
                 }
-                if (!match.Expands) { Send(new List<Native.INPUT> { Again(key) }); continue; }
+                if (!match.Expands)
+                {
+                    bool modifier = (key.Vk >= Native.VK_SHIFT && key.Vk <= Native.VK_MENU) || (key.Vk >= Native.VK_LSHIFT && key.Vk <= Native.VK_RMENU);
+                    if (modifier && key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(45);
+                    Send(new List<Native.INPUT> { Again(key) });
+                    continue;
+                }
                 try { Expand(match, key); } catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
             }
         }
@@ -264,21 +270,35 @@ namespace Slashtype
             foreach (var m in modifiers) start.Add(Press(m, true));
             for (int i = 0; i < erase; i++) { start.Add(Press(Native.VK_BACK, false)); start.Add(Press(Native.VK_BACK, true)); }
 
-            bool remote = Remote.Contains(app);
-            if (remote || IsNumber(text) || !clipboard.Lend(text.Replace("\n", "\r\n")))
+            bool remote = Remote.Contains(app), number = IsNumber(text);
+            var late = Native.LateField(front);
+            long caret = late == IntPtr.Zero ? -1 : Native.Caret(late);
+            if (start.Count > 0) Send(start);
+            if (remote || number || !Lend(text.Replace("\n", "\r\n")))
             {
                 var layout = Native.GetKeyboardLayout(Native.GetWindowThreadProcessId(front, out _));
-                foreach (var c in text) Type(start, c, remote ? layout : IntPtr.Zero);
-                Send(start);
+                var typed = new List<Native.INPUT>();
+                foreach (var c in text)
+                {
+                    if (number && !remote) { Digit(typed, c, layout); continue; }
+                    Type(typed, c, remote ? layout : IntPtr.Zero);
+                    if (!remote && late != IntPtr.Zero) { Send(typed); typed.Clear(); Thread.Sleep(12); }
+                }
+                Send(typed);
             }
             else
             {
                 bool insertKey = ShiftInsert.Contains(app);
                 ushort with = insertKey ? Native.VK_SHIFT : Native.VK_CONTROL, key = insertKey ? Native.VK_INSERT : Native.VK_V;
-                start.Add(Press(with, false)); start.Add(Press(key, false)); start.Add(Press(key, true)); start.Add(Press(with, true));
+                // The keyword is gone before Ctrl goes down, and Ctrl stays down until the app has read the text: an app that
+                // looks at Ctrl late would otherwise erase whole words or type a bare v.
+                if (erase > 0 || modifiers.Count > 0) Settle(late, caret);
                 bool early = clipboard.Read; // something read it before the paste was even asked for: that was not the paste
-                Send(start);
-                bool taken = clipboard.WaitTaken(4000);
+                Send(new List<Native.INPUT> { Press(with, false), Press(key, false), Press(key, true) });
+                bool taken = clipboard.WaitTaken(1500);
+                if (late != IntPtr.Zero && (early || !taken)) Thread.Sleep(60);
+                Send(new List<Native.INPUT> { Press(with, true) });
+                if (!taken) taken = clipboard.WaitTaken(2500);
                 if (early) Thread.Sleep(400); else if (taken) Thread.Sleep(25);
                 else Log.Write("the app has not read the snippet after 4 s");
                 clipboard.GiveBackIn(early ? 3000 : taken ? 400 : 10_000);
@@ -288,6 +308,39 @@ namespace Slashtype
             foreach (var m in modifiers) end.Add(Press(m, false)); // still held: its release is among the keys that waited
             if (end.Count > 0) Send(end);
             return text;
+        }
+
+        /// <summary>Another program may be reading the clipboard at this very moment: it is asked for again before typing.</summary>
+        private bool Lend(string text)
+        {
+            for (int i = 0; i < 3; i++) { if (clipboard.Lend(text)) return true; Thread.Sleep(60); }
+            return false;
+        }
+
+        /// <summary>Gives the app a moment to take the keys sent so far; Windows 11's Notepad until its cursor has come to rest.</summary>
+        private static void Settle(IntPtr late, long before)
+        {
+            Thread.Sleep(10);
+            if (late == IntPtr.Zero) return;
+            long last = -2; bool moved = false; int still = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                long now = Native.Caret(late);
+                if (now < 0) { Thread.Sleep(90); return; }
+                if (now != before) moved = true;
+                still = now == last ? still + 1 : 0; last = now;
+                if (still >= (moved ? 2 : 12)) return;
+                Thread.Sleep(12);
+            }
+        }
+
+        /// <summary>A digit by its own key: the one above the letters, or the number pad's where that needs Shift (French).
+        /// Never as a loose character, which Windows 11's Notepad repeats (7777777 for 0201237).</summary>
+        private static void Digit(List<Native.INPUT> to, char c, IntPtr layout)
+        {
+            short scan = Native.VkKeyScanEx(c, layout);
+            ushort vk = scan != -1 && (scan >> 8) == 0 ? (ushort)(scan & 0xFF) : (ushort)(0x60 + (c - '0'));
+            to.Add(Press(vk, false)); to.Add(Press(vk, true));
         }
 
         internal static bool IsNumber(string text) => text.Length > 0 && text.Length <= 40 && text.All(c => c >= '0' && c <= '9');

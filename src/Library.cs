@@ -75,7 +75,7 @@ namespace Slashtype
         public IEnumerable<Snippet> All => cloud.Concat(local.Where(s => cloud.All(c => c.Keyword != s.Keyword))).OrderBy(s => s.Keyword, StringComparer.OrdinalIgnoreCase);
         public int Count => All.Count();
 
-        public void Start() { Tell(true); timer.Start(); if (connection != null) { _ = Poll(); _ = Status(); } else _ = Offer(); }
+        public void Start() { Tell(true); timer.Start(); if (connection != null) { _ = Poll(); _ = Status(); } else _ = Offer(); _ = FirstOpen(); }
 
         /// <summary>Three snippets to try before writing any of one's own.</summary>
         private void MakeStarters()
@@ -279,6 +279,15 @@ namespace Slashtype
             if (Json.Str(d, "email") is string email && email != connection.Email) { connection.Email = email; SaveConnection(); }
             SaveCloud(); Tell(false);
             if (Tier != before && local.Count > 0) _ = AddLocal();
+        }
+
+        /// <summary>Once, for a new app with no account: that it was opened, with its version, its Windows and nothing that
+        /// says who or which PC, so downloads nobody opened can be told from people who tried it and stopped.</summary>
+        private async Task FirstOpen()
+        {
+            if (Settings.Now.Counted || Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) return;
+            if (connection == null && await Form("/api/mac/opened", ("version", Edition.Version), ("os", Store.OsVersion()), ("edition", Edition.Venue)) == null) return;
+            Settings.Now.Counted = true; Settings.Now.Save();
         }
 
         /// <summary>The public price, for a PC that is not connected.</summary>

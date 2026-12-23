@@ -37,6 +37,8 @@ internal static class LiveTest
     static void Say(string s) { Console.WriteLine(s); report.AppendLine(s); }
 
     static INPUT K(ushort vk, bool up) => new INPUT { type = 1, u = new U { k = new KEY { vk = vk, scan = (ushort)MapVirtualKey(vk, 0), flags = up ? 2u : 0u } } };
+    /// <summary>How long Ctrl and Shift stay down after their key: Windows 11's Notepad looks at them late.</summary>
+    static int hold;
     static void Press(ushort vk, int gap) { SendInput(1, new[] { K(vk, false) }, Marshal.SizeOf(typeof(INPUT))); if (gap > 0) Thread.Sleep(gap / 3); SendInput(1, new[] { K(vk, true) }, Marshal.SizeOf(typeof(INPUT))); if (gap > 0) Thread.Sleep(gap); }
     static void Hold(ushort vk, bool down) => SendInput(1, new[] { K(vk, !down) }, Marshal.SizeOf(typeof(INPUT)));
     static void Type(string text, int gap)
@@ -47,10 +49,10 @@ internal static class LiveTest
             short s = VkKeyScan(c); bool shift = (s & 0x100) != 0;
             if (shift) Hold(16, true);
             Press((ushort)(s & 0xFF), gap);
-            if (shift) Hold(16, false);
+            if (shift) { if (hold > 0) Thread.Sleep(hold); Hold(16, false); }
         }
     }
-    static void Chord(ushort[] with, ushort key) { foreach (var w in with) Hold(w, true); Thread.Sleep(30); Press(key, 10); foreach (var w in with.Reverse()) Hold(w, false); }
+    static void Chord(ushort[] with, ushort key) { foreach (var w in with) Hold(w, true); Thread.Sleep(30); Press(key, 10); Thread.Sleep(hold); foreach (var w in with.Reverse()) Hold(w, false); }
 
     static string Show(string s) => (s ?? "null").Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\r", "\\n");
     static void Check(string what, string got, string want)
@@ -86,10 +88,19 @@ internal static class LiveTest
         if (GetForegroundWindow() != t.Window) Say("in front instead: " + Title(GetForegroundWindow()));
         void Case(string what, string keys, string want, int gap)
         {
-            t.Clear(); Thread.Sleep(120);
-            Type(keys, gap);
-            string got = null; var clock = Stopwatch.StartNew();
-            while (clock.ElapsedMilliseconds < 5000) { Thread.Sleep(80); got = t.Read(); if ((got ?? "").Replace("\r\n", "\n").Replace("\r", "\n") == want) break; }
+            string got = null;
+            for (int round = 0; round < 3; round++)
+            {
+                t.Clear(); Thread.Sleep(120 + 2 * hold);
+                string over = null; bool watching = true;
+                var watch = new Thread(() => { while (watching) { var f = GetForegroundWindow(); if (f != t.Window) over = Title(f) + " "; Thread.Sleep(8); } }) { IsBackground = true }; watch.Start();
+                Type(keys, gap);
+                var clock = Stopwatch.StartNew(); bool same = false;
+                while (!same && clock.ElapsedMilliseconds < 5000) { Thread.Sleep(80); got = t.Read(); same = (got ?? "").Replace("\r\n", "\n").Replace("\r", "\n") == want; }
+                watching = false; watch.Join();
+                if (same || over == null) break;
+                Say("        (" + what + ": once more, " + over.Trim() + " came in front)"); SetForegroundWindow(t.Window); Thread.Sleep(1500);
+            }
             Check(what + (gap == 0 ? " (burst)" : ""), got, want);
         }
         Copy("the person's own copy");
@@ -175,6 +186,8 @@ internal static class LiveTest
         var edit = Find(window, ControlType.Document, ControlType.Edit);
         if (edit == null) return null;
         edit.SetFocus();
+        if (edit.Current.ClassName.StartsWith("RichEditD2D")) hold = 90;
+        Say("Notepad's text field: " + edit.Current.ClassName);
         return new Target { Name = "Notepad", Window = window, Clear = SelectAllDelete, Read = () => TextOf(edit) };
     }
 

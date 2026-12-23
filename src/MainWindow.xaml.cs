@@ -141,7 +141,7 @@ namespace Slashtype
             if (Edition.IsStore) Add(PcButtons, "Windows startup settings", false, () => Browser.Open("ms-settings:startupapps"));
             else Add(PcButtons, starts ? "Do not start with Windows" : "Start with Windows", false, () => { Startup.On = !starts; Say(); });
             Add(PcButtons, engine.Paused ? "Type my snippets again" : "Pause typing", false, () => (Application.Current as App)?.Pause(!engine.Paused));
-            AboutLine.Text = "Slashtype " + Edition.Version + " for Windows, by O-mega Enterprise, Inc. Help: hello@slashtype.co. Privacy: slashtype.co/privacy";
+            AboutLine.Text = "Slashtype " + Edition.Version + " for Windows, by O-mega Enterprise, Inc. Help: hello@slashtype.co. Privacy: slashtype.co/legal/privacy";
         }
 
         private string Prices(string before) => library.PriceOnce == null ? "" : before + library.PriceOnce + (library.PriceYear != null ? ", or " + library.PriceYear : "") + ".";
