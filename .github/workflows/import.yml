@@ -21,7 +21,7 @@ jobs:
           $ProgressPreference = 'SilentlyContinue'
           Invoke-WebRequest https://github.com/xmichelo/Beeftext/releases/download/v16.0/Beeftext-16.0-Installer.exe -OutFile bt.exe
           Invoke-WebRequest https://github.com/espanso/espanso/releases/latest/download/Espanso-Win-Portable-x86_64.zip -OutFile es.zip
-          Invoke-WebRequest https://www.autohotkey.com/download/ahk-v2.zip -OutFile ahk.zip
+          gh release download -R AutoHotkey/AutoHotkey -p 'AutoHotkey_2*.zip' -O ahk.zip
           Expand-Archive es.zip es; Expand-Archive ahk.zip ahk
           Start-Process .\bt.exe -ArgumentList '/S' -Wait
           $bt = Get-ChildItem "$env:ProgramFiles\Beeftext\Beeftext.exe", "${env:ProgramFiles(x86)}\Beeftext\Beeftext.exe", "$env:LOCALAPPDATA\Programs\Beeftext\Beeftext.exe" -ErrorAction Ignore | Select-Object -First 1
