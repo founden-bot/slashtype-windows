@@ -8,6 +8,7 @@ jobs:
   winget:
     runs-on: windows-2025
     timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { ask: ["yes", "no"] } }
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
@@ -21,7 +22,14 @@ jobs:
           # Into files, with a limit: the app that the setup starts keeps a pipe of winget's open.
           function Winget($name, $list) {
             $p = Start-Process winget -ArgumentList $list -PassThru -NoNewWindow -RedirectStandardOutput "$name.txt" -RedirectStandardError "$name.err"
-            $h = $p.Handle; $done = $p.WaitForExit(100000); "== $name ended: $done, code $($p.ExitCode)"
+            $h = $p.Handle; $done = $p.WaitForExit(45000)
+            if (-not $done) {
+              Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+              $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = [Drawing.Bitmap]::new($b.Width, $b.Height)
+              [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $bmp.Save("$PWD\$name.png")
+              Get-Process | Where-Object MainWindowTitle | ForEach-Object { "window: $($_.ProcessName) | $($_.MainWindowTitle)" }
+            } 
+            "== $name ended: $done, code $($p.ExitCode)"
             Get-Content "$name.txt", "$name.err" -ErrorAction Ignore | Where-Object { $_ -match '[a-z]{3}' } | Select-Object -Last 8
             if (-not $done) { Stop-Process $p -Force }
           }
@@ -29,10 +37,15 @@ jobs:
           Winget version @('--version')
           Winget settings @('settings','--enable','LocalManifestFiles')
           Winget validate @('validate','--manifest','m')
+          # From winget's own list a checked installer counts as trusted; from a manifest on disk Windows would ask first.
+          if ('${{ matrix.ask }}' -eq 'no') { $env:SEE_MASK_NOZONECHECKS = '1' }
           Winget install @('install','--manifest','m','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity')
           "installed: $(Test-Path $exe)"
-          Winget uninstall @('uninstall','--manifest','m','--silent','--disable-interactivity')
+          Winget uninstall @('uninstall','--manifest','m','--silent','--accept-source-agreements','--disable-interactivity')
           Start-Sleep 6; "left behind: $(Test-Path $exe)"; exit 0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "winget-${{ matrix.ask }}", path: "*.png", if-no-files-found: ignore }
   scoop:
     runs-on: windows-2025
     timeout-minutes: 12
