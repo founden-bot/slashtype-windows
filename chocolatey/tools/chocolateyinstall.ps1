@@ -1,5 +1,10 @@
 $ErrorActionPreference = 'Stop'
 
+# The installer refuses an older Windows with a bare exit code; say why instead.
+if ([Environment]::OSVersion.Version.Build -lt 18362) {
+  throw 'Slashtype needs Windows 10 version 1903 (build 18362) or later, or Windows Server 2022 or later.'
+}
+
 $packageArgs = @{
   packageName    = $env:ChocolateyPackageName
   fileType       = 'exe'
