@@ -86,6 +86,7 @@ namespace Slashtype
             Is("a price is pasted", Engine.IsNumber("12.50"), false);
             Is("Notepad: the whole keyword goes", NotepadField.Typed("Bye /si", "/si"), 3);
             Is("Notepad: a letter it lost is not taken from the words before", NotepadField.Typed("Bye /s", "/si"), 2);
+            Is("Notepad: a capital it wrote small", NotepadField.Typed("Hey /a", "/A"), 2);
             Is("Notepad: nothing of the keyword arrived", NotepadField.Typed("Call ", "/thank"), 0);
             Is("newer", Updater.Newer("1.0.10", "1.0.9"), true); Is("not newer", Updater.Newer("1.0.9", "1.0.9"), false);
             Is("a signed update", Updater.Signed("9.9.9", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "QN+VtfYVe/igi9JVw9DbncP9lCzbehbT4QyJPeEGaYuvNG4XfOCbi2YAAF3gfRn+PEJp55pGTmGL6gTj/Zpd2bikTMdExLSqF4bCELOER+Sqo9IhbXNIiWXV9ULkKP9EybS3g3gbZUAKNxTXSUtoe2SbyRyOVwVVzdASGyNXV7pH+I/kLcVVxTzlhH1akomxdgENiXh5YYVzr0EKEXAyUQYR7NRK8QmOBG3PydgMbw7+ysh+zTHL4wyRQJL4u7gUvtGly7oQo2EBDn0FQ6oUOaW6Lb741ieAN9AwdOABoMBmhQvXsb0fAyvVvJ1ANAtW38d/C0NduXzXpShzGyG4+sGwNw6dOcaxBm6Dp5IK5Bsagynj2meYrOm9DBFBKdS2hfG1G4zbv0wJ68QBPcZ8R4P1lY2eCHWbnCPqAeDP6lyNXfY4f65pCpXuFLsCpmdpNKi62XSZJ+8JtP1QKWx0ZugmreyoLQ2WrLwH9s3cugF0cqSBDwclLl6RUAb2aw+8"), true);

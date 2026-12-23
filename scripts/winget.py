@@ -13,6 +13,7 @@ InstallModes:
 - silentWithProgress
 UpgradeBehavior: install
 MinimumOSVersion: 10.0.18362.0
+ProductCode: '{{6B2B473E-51A5-4C0F-9D5E-51A574797065}}_is1'
 ReleaseDate: {DATE}
 AppsAndFeaturesEntries:
 - DisplayName: Slashtype

@@ -32,7 +32,7 @@ namespace Slashtype
                 // The keyword's last letters may still be on their way into the field.
                 int found = 0, same = 0; from = to = 0;
                 Thread.Sleep(50);
-                for (int i = 0; i < 40; i++)
+                for (int i = 0; i < 60; i++)
                 {
                     if (!Selection(field, out int start, out to)) return false;
                     if (start != to) return false;
@@ -41,7 +41,7 @@ namespace Slashtype
                     int now = Typed(before, keyword);
                     if (now == keyword.Length) { found = now; break; }
                     same = now == found ? same + 1 : 0; found = now;
-                    if (same >= 12) break; // it lost a letter: what it has of the keyword is what goes
+                    if (same >= 30) break; // 1.2 s without a change: it lost a letter: what it has of the keyword is what goes
                     Thread.Sleep(40);
                 }
                 from = to - found;
@@ -60,9 +60,18 @@ namespace Slashtype
         internal static int Typed(string before, string keyword)
         {
             int j = before.Length - 1;
-            for (int i = keyword.Length - 1; i >= 0 && j >= 0; i--) if (before[j] == keyword[i]) j--;
+            for (int i = keyword.Length - 1; i >= 0 && j >= 0; i--) if (SameKey(before[j], keyword[i])) j--;
             return before.Length - 1 - j;
         }
+
+        /// <summary>A field that looks at Shift late writes ? for the / that came just before a capital.</summary>
+        private static bool SameKey(char a, char b)
+        {
+            if (a == b || char.ToUpperInvariant(a) == char.ToUpperInvariant(b)) return true;
+            short one = Native.VkKeyScanEx(a, Layout), two = Native.VkKeyScanEx(b, Layout);
+            return one != -1 && two != -1 && (one & 0xFF) == (two & 0xFF);
+        }
+        private static IntPtr Layout => Native.GetKeyboardLayout(Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out _));
 
         private static bool Selection(IntPtr field, out int start, out int end) => Ask(field, EM_GETSEL, out start, out end, 2, Wait, out _) != IntPtr.Zero;
 
