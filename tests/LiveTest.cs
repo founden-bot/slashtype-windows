@@ -135,15 +135,15 @@ internal static class LiveTest
     /// <summary>The same typing with Slashtype not running: what the app itself makes of it on this machine.</summary>
     static void Alone(Target t, Process app)
     {
-        Process.Start(new ProcessStartInfo(app.MainModule.FileName, "--quit") { UseShellExecute = false }).WaitForExit(9000); app.WaitForExit(3000); Say("== " + t.Name + " alone");
+        Say("== " + t.Name + " alone, Slashtype closed: " + app.HasExited);
         int lost = 0, all = 0;
-        foreach (var gap in new[] { 35, 0 }) for (int i = 0; i < 12; i++)
+        foreach (var gap in new[] { 35, 0 }) for (int i = 0; i < 21; i++)
         {
             var keys = i % 3 == 0 ? "Call me now please" : i % 3 == 1 ? "a/thanks see you ok" : "call 0201234567 today";
             if (GetForegroundWindow() != t.Window) { SetForegroundWindow(t.Window); Thread.Sleep(900); if (GetForegroundWindow() != t.Window) { Say("alone   not in front"); continue; } } t.Clear(); Thread.Sleep(300); Type(keys, gap); Thread.Sleep(900); var got = t.Read(); all++;
             if (got != keys) { lost++; Say("alone   gap " + gap + ": got <" + got + "> want <" + keys + ">"); }
         }
-        Say("alone: " + lost + " of " + all + " came out wrong");
+        Say("alone: " + lost + " of " + all + " came out wrong"); if (all == 0) bad++;
     }
 
     static void Shot(string name)
@@ -245,7 +245,9 @@ internal static class LiveTest
         var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
         foreach (var make in args.Length > 2 ? all[args[2].TrimEnd('2', '3', '4', '5')] : all.Values.SelectMany(a => a).ToArray())
         {
-            try { var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } if (args.Length > 2 && args[2].StartsWith("plain")) Alone(t, app); else Run(t); }
+            try { // Closed before the app opens: closing it afterwards took the other window out of the front.
+                if (args.Length > 2 && args[2].StartsWith("plain")) { Process.Start(new ProcessStartInfo(args[0], "--quit") { UseShellExecute = false }).WaitForExit(9000); app.WaitForExit(5000); }
+                var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } if (args.Length > 2 && args[2].StartsWith("plain")) Alone(t, app); else Run(t); }
             catch (Exception e) { Say("== stopped: " + e.GetType().Name + " " + e.Message); bad++; }
         }
         Say(bad == 0 ? "ALL RIGHT" : bad + " WRONG");
