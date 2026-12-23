@@ -262,7 +262,7 @@ namespace Slashtype
                     bool modifier = (key.Vk >= Native.VK_SHIFT && key.Vk <= Native.VK_MENU) || (key.Vk >= Native.VK_LSHIFT && key.Vk <= Native.VK_RMENU);
                     if (modifier && key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(45);
                     Send(new List<Native.INPUT> { Again(key) });
-                    if (!key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(12);
+                    if (!key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(Pace);
                     continue;
                 }
                 try { Expand(match, key); } catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
@@ -320,7 +320,7 @@ namespace Slashtype
             var front = Native.GetForegroundWindow();
             var app = Native.ProcessName(front);
             var late = Native.LateField(front);
-            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, filled.CursorBack)) return text;
+            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, filled.CursorBack)) { Thread.Sleep(Late); return text; }
             var modifiers = HeldModifiers();
             var start = new List<Native.INPUT>();
             foreach (var m in modifiers) start.Add(Press(m, true));
@@ -379,6 +379,9 @@ namespace Slashtype
         /// <summary>How long Windows 11's Notepad gets to notice a key before the next one changes what it means. Asking the
         /// field itself whether it is done is worse: letters on their way into it go missing.</summary>
         private const int Late = 90;
+        /// <summary>Between two keys that waited, in Windows 11's Notepad. By itself, with Slashtype closed, it loses letters
+        /// that come without a pause (6 of 105 lines, 23 Dec 2026) and none that come 35 ms apart (0 of 105).</summary>
+        private const int Pace = 35;
 
         /// <summary>A digit by its own key: the one above the letters, or the number pad's where that needs Shift (French).
         /// Never as a loose character, which Windows 11's Notepad repeats (7777777 for 0201237).</summary>
