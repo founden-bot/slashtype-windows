@@ -132,6 +132,20 @@ internal static class LiveTest
         Shot(t.Name.Split(' ')[0]);
     }
 
+    /// <summary>The same typing with Slashtype not running: what the app itself makes of it on this machine.</summary>
+    static void Alone(Target t, Process app)
+    {
+        app.Kill(); app.WaitForExit(); Say("== " + t.Name + " alone");
+        int lost = 0, all = 0;
+        foreach (var gap in new[] { 35, 0 }) for (int i = 0; i < 12; i++)
+        {
+            var keys = i % 3 == 0 ? "Call me now please" : i % 3 == 1 ? "a/thanks see you ok" : "call 0201234567 today";
+            t.Clear(); Thread.Sleep(300); Type(keys, gap); Thread.Sleep(900); var got = t.Read(); all++;
+            if (got != keys) { lost++; Say("alone   gap " + gap + ": got <" + got + "> want <" + keys + ">"); }
+        }
+        Say("alone: " + lost + " of " + all + " came out wrong");
+    }
+
     static void Shot(string name)
     {
         try
@@ -224,13 +238,14 @@ internal static class LiveTest
         File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
+        new Thread(() => { while (true) { foreach (var n in new[] { "wsl", "WindowsTerminal", "OpenConsole" }) foreach (var p in Process.GetProcessesByName(n)) try { p.Kill(); } catch (Exception) { } Thread.Sleep(400); } }) { IsBackground = true }.Start(); // the test machine's own update prompt
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");
-        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
+        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
         foreach (var make in args.Length > 2 ? all[args[2].TrimEnd('2', '3', '4', '5')] : all.Values.SelectMany(a => a).ToArray())
         {
-            try { var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } Run(t); }
+            try { var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } if (args.Length > 2 && args[2].StartsWith("plain")) Alone(t, app); else Run(t); }
             catch (Exception e) { Say("== stopped: " + e.GetType().Name + " " + e.Message); bad++; }
         }
         Say(bad == 0 ? "ALL RIGHT" : bad + " WRONG");

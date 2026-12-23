@@ -222,6 +222,7 @@ namespace Slashtype
                     bool modifier = (key.Vk >= Native.VK_SHIFT && key.Vk <= Native.VK_MENU) || (key.Vk >= Native.VK_LSHIFT && key.Vk <= Native.VK_RMENU);
                     if (modifier && key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(45);
                     Send(new List<Native.INPUT> { Again(key) });
+                    if (!key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(12);
                     continue;
                 }
                 try { Expand(match, key); } catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
@@ -235,7 +236,7 @@ namespace Slashtype
             if (snippet != null && Composing(Native.GetForegroundWindow())) { lock (gate) matcher.Reset(); snippet = null; }
             if (snippet == null) { Send(new List<Native.INPUT> { Again(trigger) }); return; }
             int erase = match.Erase == 0 ? 0 : new StringInfo(match.Keyword.Substring(0, match.Erase)).LengthInTextElements;
-            var text = Put(snippet, erase);
+            var text = Put(snippet, erase, match.Keyword.Substring(0, match.Erase));
             char? last = text.Length > 0 ? text[text.Length - 1] : (char?)null;
             lock (gate) matcher.Expanded(last);
             if (match.Replay)
@@ -265,25 +266,26 @@ namespace Slashtype
                 for (int i = 0; i < 40 && Native.GetForegroundWindow() != job.Into; i++) Thread.Sleep(10);
                 Thread.Sleep(40); // the app puts its text cursor back
             }
-            Put(job.Snippet, 0);
+            Put(job.Snippet, 0, "");
             lock (gate) matcher.Reset();
             Used?.Invoke(job.Snippet, false);
         }
 
-        private string Put(Snippet snippet, int erase)
+        private string Put(Snippet snippet, int erase, string keyword)
         {
             var copied = Placeholders.NeedsClipboard(snippet.Text) ? clipboard.Text() : "";
             var filled = Placeholders.Fill(snippet.Text.Replace("\r\n", "\n"), DateTime.Now, copied, CultureInfo.CurrentCulture);
             var text = filled.Text;
             var front = Native.GetForegroundWindow();
             var app = Native.ProcessName(front);
+            var late = Native.LateField(front);
+            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, filled.CursorBack)) return text;
             var modifiers = HeldModifiers();
             var start = new List<Native.INPUT>();
             foreach (var m in modifiers) start.Add(Press(m, true));
             for (int i = 0; i < erase; i++) { start.Add(Press(Native.VK_BACK, false)); start.Add(Press(Native.VK_BACK, true)); }
 
             bool remote = Remote.Contains(app), number = IsNumber(text);
-            var late = Native.LateField(front);
             // There the keyword's last letters can still be on their way when a Backspace is already carried out.
             if (late != IntPtr.Zero && erase > 0) Thread.Sleep(40);
             if (start.Count > 0) Send(start);
