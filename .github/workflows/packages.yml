@@ -1,5 +1,6 @@
 name: packages
-# Installs the released version the way winget and Scoop do, and removes it again.
+# Installs the released version the way winget, Scoop and Chocolatey do, and removes it again. The Chocolatey package it
+# tried is put on the prerelease "packages", from where it is handed in.
 on:
   workflow_dispatch:
     inputs:
@@ -61,3 +62,22 @@ jobs:
           "installed: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe)"
           scoop uninstall slashtype; Start-Sleep 6
           "left behind: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe)"; exit 0
+  chocolatey:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $v = '${{ inputs.version }}'; if (-not $v) { $v = (Get-Content VERSION).Trim() }
+          Invoke-WebRequest "https://github.com/founden-bot/slashtype-windows/releases/download/v$v/Slashtype-Setup-$v.exe" -OutFile setup.exe
+          $sha = (Get-FileHash setup.exe).Hash.ToLower(); $i = 'chocolatey\tools\chocolateyinstall.ps1'
+          (Get-Content $i -Raw).Replace('0.0.0', $v).Replace('CHECKSUM', $sha) | Set-Content $i -NoNewline -Encoding utf8BOM
+          choco pack chocolatey\slashtype.nuspec --version $v
+          choco install slashtype -s . -y --no-progress; "code $LASTEXITCODE"
+          $exe = "$env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe"; "installed: $(Test-Path $exe), $((Get-Item $exe).VersionInfo.ProductVersion)"
+          choco uninstall slashtype -y; "code $LASTEXITCODE"; Start-Sleep 6; "left behind: $(Test-Path $exe)"
+          gh release view packages 2>$null; if ($LASTEXITCODE) { gh release create packages --prerelease --title 'Packages to hand in' --notes 'What the packages workflow built and tried.' }
+          gh release upload packages "slashtype.$v.nupkg" --clobber; exit 0

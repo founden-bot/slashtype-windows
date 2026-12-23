@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>slashtype</id>
+    <version>0.0.0</version>
+    <packageSourceUrl>https://github.com/founden-bot/slashtype-windows/tree/main/chocolatey</packageSourceUrl>
+    <owners>slashtype</owners>
+    <title>Slashtype</title>
+    <authors>O-mega Enterprise, Inc.</authors>
+    <projectUrl>https://slashtype.co/windows</projectUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/founden-bot/slashtype-windows@main/chocolatey/icon.png</iconUrl>
+    <copyright>O-mega Enterprise, Inc.</copyright>
+    <licenseUrl>https://slashtype.co/legal/terms</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/founden-bot/slashtype-windows</projectSourceUrl>
+    <docsUrl>https://slashtype.co/windows</docsUrl>
+    <bugTrackerUrl>https://github.com/founden-bot/slashtype-windows/issues</bugTrackerUrl>
+    <tags>slashtype text-expander snippets autotext hotstrings productivity clipboard beeftext autohotkey espanso textexpander</tags>
+    <summary>Text expander: type a short keyword in any app and it becomes the full text.</summary>
+    <description><![CDATA[Slashtype turns a short keyword into the full text you saved, in any Windows app. Type `/addr` and your address is there. The same goes for a sign-off, a meeting link or the reply you send every day.
+
+* **Finds the snippets you already have**: it looks for those of Beeftext, AutoHotkey (`::btw::by the way`) and espanso on your PC and brings over the ones you tick.
+* **Search instead of remembering**: Ctrl+Alt+/ over any app, a few letters, Enter.
+* **Dates, the clipboard and the cursor**: `{date}`, `{time}`, `{clipboard}` and `{cursor}` fill themselves in.
+* **Exactly what you saved**: autocorrect never changes a snippet, and what you had copied is put back.
+* **The same snippets on a Mac**: connect a free account and every computer has the same library.
+
+It works without an account for 20 snippets. Unlimited snippets on five computers cost $39 once.
+
+The keys you press are read on your PC only to notice a keyword, and are never stored or sent. The source is public.
+
+**Notes**
+
+* Slashtype is installed for your own Windows account, without administrator rights of its own, and keeps itself up to date.
+* Windows 10 (version 1903) or later, on x64 and Arm.]]></description>
+    <releaseNotes>https://github.com/founden-bot/slashtype-windows/releases</releaseNotes>
+  </metadata>
+  <files><file src="tools\**" target="tools" /></files>
+</package>
