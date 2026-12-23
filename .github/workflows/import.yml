@@ -32,11 +32,11 @@ jobs:
           @{ fileFormatVersion = 1; combos = $combos } | ConvertTo-Json -Depth 5 | Set-Content "$d\comboList.json" -Encoding utf8
           Start-Process $bt.FullName; Start-Sleep 12
           "Beeftext runs: $((Get-Process Beeftext -ErrorAction Ignore).Count)"; Get-Content "$d\comboList.json" -TotalCount 14; Get-Content "$d\log.txt" -ErrorAction Ignore | Select-Object -Last 5
-          # espanso makes its own folder and first file; the person adds to it.
+          # espanso makes its own folder and first file once its welcome window is closed; the person adds to it.
           $e = (Get-ChildItem es -Recurse -Filter espansod.exe | Select-Object -First 1).DirectoryName
           $env:ESPANSO_CONFIG_DIR = $null
           Start-Process "$e\espansod.exe" -ArgumentList 'launcher'; $m = $null
-          foreach ($n in 1..30) { Start-Sleep 1; $m = Get-ChildItem "$env:APPDATA\espanso\match\base.yml", "$e\.espanso\match\base.yml" -ErrorAction Ignore | Select-Object -First 1; if ($m) { break } }
+          foreach ($n in 1..30) { Start-Sleep 1; Get-Process espansod -ErrorAction Ignore | ForEach-Object { [void]$_.CloseMainWindow() }; $m = Get-ChildItem "$env:APPDATA\espanso\match\base.yml", "$e\.espanso\match\base.yml" -ErrorAction Ignore | Select-Object -First 1; if ($m) { break } }
           "espanso's own file: $m"; Stop-Process -Name espansod -Force -ErrorAction Ignore
           if (-not $m) { exit 1 }
           if ($m.FullName -notlike "$env:APPDATA*") { New-Item "$env:APPDATA\espanso" -ItemType Directory -Force | Out-Null; Copy-Item "$e\.espanso\*" "$env:APPDATA\espanso" -Recurse -Force; $m = "$env:APPDATA\espanso\match\base.yml" }
@@ -81,4 +81,4 @@ jobs:
       - if: always()
         shell: bash
         run: |
-          shopt -s nullglob; mkdir -p up; for f in said/*.png found.json; do cp "$f" "up/import-${{ matrix.os }}-$(basename "$f")"; done; gh release upload "$TAG" up/* --clobber
+          shopt -s nullglob; mkdir -p up; for f in said/*.png found*.json; do cp "$f" "up/import-${{ matrix.os }}-$(basename "$f")"; done; gh release upload "$TAG" up/* --clobber
