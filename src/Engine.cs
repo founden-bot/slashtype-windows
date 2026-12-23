@@ -27,7 +27,7 @@ namespace Slashtype
         private static readonly IntPtr Own = new IntPtr(0x51A57);
 
         private struct Key { public ushort Vk; public uint Scan, Flags; public bool Up => (Flags & 0x80) != 0; public bool Extended => (Flags & 1) != 0; }
-        private abstract class Job { }
+        private class Job { }
         private sealed class Expansion : Job { public Matcher.Match Match; public Key Trigger; }
         private sealed class Insertion : Job { public Snippet Snippet; public IntPtr Into; }
 
@@ -75,7 +75,7 @@ namespace Slashtype
         /// <summary>From the search shortcut until its panel has the keyboard, keys wait: what is typed right after the
         /// shortcut belongs to the search, not to the app behind it. Never longer than 1.2 seconds, whatever happens.</summary>
         public void WaitForSearch() { lock (gate) { if (holding) return; opening = true; openingSince = Environment.TickCount; } }
-        public void SearchIsReady() { lock (gate) { if (!opening) return; opening = false; holding = true; } jobs.Add(this); }
+        public void SearchIsReady() { lock (gate) { if (!opening) return; opening = false; holding = true; } jobs.Add(new Job()); }
 
         public void Insert(Snippet snippet, IntPtr into) => jobs.Add(new Insertion { Snippet = snippet, Into = into });
         public string ClipboardText() => clipboard.Text();
@@ -116,7 +116,7 @@ namespace Slashtype
                         if (opening)
                         {
                             held.Enqueue(key);
-                            if (unchecked(Environment.TickCount - openingSince) > 1200) { opening = false; holding = true; jobs.Add(this); }
+                            if (unchecked(Environment.TickCount - openingSince) > 1200) { opening = false; holding = true; jobs.Add(new Job()); }
                             return (IntPtr)1;
                         }
                         if (holding) { held.Enqueue(key); return (IntPtr)1; }
