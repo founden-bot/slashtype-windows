@@ -93,8 +93,7 @@ namespace Slashtype
             var name = new System.Text.StringBuilder(64); GetClassName(info.focus, name, 64);
             return name.ToString().StartsWith("RichEditD2D", StringComparison.Ordinal) ? info.focus : IntPtr.Zero;
         }
-        /// <summary>Where the text cursor stands in a classic text field, or -1.</summary>
-        public static long Caret(IntPtr field) => SendMessageTimeout(field, 0xB0, IntPtr.Zero, IntPtr.Zero, 2, 120, out var at) == IntPtr.Zero ? -1 : at.ToInt64();
+        [DllImport("user32.dll")] public static extern int GetMessageTime();
         [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint thread, uint to, bool attach);
         private static readonly uint self = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         /// <summary>Whether a window is one of Slashtype's own.</summary>

@@ -108,7 +108,14 @@ namespace Slashtype
             library = new Library(engine);
             engine.Used += (snippet, typed) => Dispatcher.BeginInvoke(new Action(() => library.Count1(snippet, typed)));
             keys = new HwndSource(new HwndSourceParameters("Slashtype keys") { ParentWindow = new IntPtr(-3) });
-            keys.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) => { if (msg == Native.WM_HOTKEY) { OpenSearch(); handled = true; } return IntPtr.Zero; });
+            keys.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) => 
+            {
+                if (msg == Native.WM_HOTKEY)
+                {
+                    int waited = unchecked(Environment.TickCount - Native.GetMessageTime());
+                    if (waited > 250) Log.Write("the search shortcut waited " + waited + " ms");
+                    OpenSearch(); handled = true;
+                } return IntPtr.Zero; });
             MakeTray();
             UseShortcut(Shortcut.Chosen);
             library.Start();

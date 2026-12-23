@@ -285,8 +285,7 @@ namespace Slashtype
             bool remote = Remote.Contains(app), number = IsNumber(text);
             var late = Native.LateField(front);
             // There the keyword's last letters can still be on their way when a Backspace is already carried out.
-            if (late != IntPtr.Zero && erase > 0) Settle(late, Native.Caret(late), 4);
-            long caret = late == IntPtr.Zero ? -1 : Native.Caret(late);
+            if (late != IntPtr.Zero && erase > 0) Thread.Sleep(40);
             if (start.Count > 0) Send(start);
             if (remote || number || !Lend(text.Replace("\n", "\r\n")))
             {
@@ -306,12 +305,13 @@ namespace Slashtype
                 ushort with = insertKey ? Native.VK_SHIFT : Native.VK_CONTROL, key = insertKey ? Native.VK_INSERT : Native.VK_V;
                 // The keyword is gone before Ctrl goes down, and Ctrl stays down until the app has read the text: an app that
                 // looks at Ctrl late would otherwise erase whole words or type a bare v.
-                if (erase > 0 || modifiers.Count > 0) Settle(late, caret, 12);
+                if (erase > 0 || modifiers.Count > 0) Thread.Sleep(late == IntPtr.Zero ? 10 : Late);
                 bool early = clipboard.Read; // something read it before the paste was even asked for: that was not the paste
                 Send(new List<Native.INPUT> { Press(with, false), Press(key, false), Press(key, true) });
                 bool taken = clipboard.WaitTaken(1500);
                 if (late != IntPtr.Zero && (early || !taken)) Thread.Sleep(60);
                 Send(new List<Native.INPUT> { Press(with, true) });
+                if (late != IntPtr.Zero) Thread.Sleep(Late); // the next letters must not meet a Ctrl it still sees as down
                 if (!taken) taken = clipboard.WaitTaken(2500);
                 if (early) Thread.Sleep(400); else if (taken) Thread.Sleep(25);
                 else Log.Write("the app has not read the snippet after 4 s");
@@ -331,22 +331,9 @@ namespace Slashtype
             return false;
         }
 
-        /// <summary>Gives the app a moment to take the keys sent so far; Windows 11's Notepad until its cursor has come to rest.</summary>
-        private static void Settle(IntPtr late, long before, int patience)
-        {
-            Thread.Sleep(10);
-            if (late == IntPtr.Zero) return;
-            long last = -2; bool moved = false; int still = 0;
-            for (int i = 0; i < 40; i++)
-            {
-                long now = Native.Caret(late);
-                if (now < 0) { Thread.Sleep(90); return; }
-                if (now != before) moved = true;
-                still = now == last ? still + 1 : 0; last = now;
-                if (still >= (moved ? 2 : patience)) return;
-                Thread.Sleep(12);
-            }
-        }
+        /// <summary>How long Windows 11's Notepad gets to notice a key before the next one changes what it means. Asking the
+        /// field itself whether it is done is worse: letters on their way into it go missing.</summary>
+        private const int Late = 90;
 
         /// <summary>A digit by its own key: the one above the letters, or the number pad's where that needs Shift (French).
         /// Never as a loose character, which Windows 11's Notepad repeats (7777777 for 0201237).</summary>

@@ -217,7 +217,7 @@ namespace Slashtype
                 if (json != null) request.Content = new StringContent(Json.Write(json), Encoding.UTF8, "application/json");
                 try
                 {
-                    using (var response = await http.SendAsync(request))
+                    using (var response = await Task.Run(() => http.SendAsync(request)))
                     {
                         Offline = false;
                         return ((int)response.StatusCode, Json.Read(await response.Content.ReadAsStringAsync()));
@@ -232,7 +232,7 @@ namespace Slashtype
             try
             {
                 var content = new FormUrlEncodedContent(fields.Select(f => new KeyValuePair<string, string>(f.key, f.value)));
-                using (var response = await http.PostAsync(Site + path, content))
+                using (var response = await Task.Run(() => http.PostAsync(Site + path, content)))
                 {
                     var lines = new Dictionary<string, string>();
                     foreach (var line in (await response.Content.ReadAsStringAsync()).Split('\n'))
