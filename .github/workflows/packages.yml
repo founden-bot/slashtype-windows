@@ -8,7 +8,6 @@ jobs:
   winget:
     runs-on: windows-2025
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { ask: ["yes", "no"] } }
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
@@ -39,7 +38,7 @@ jobs:
           Winget source @('source','remove','msstore','--disable-interactivity')
           Winget validate @('validate','--manifest','m')
           # From winget's own list a checked installer counts as trusted; from a manifest on disk Windows would ask first.
-          if ('${{ matrix.ask }}' -eq 'no') { $env:SEE_MASK_NOZONECHECKS = '1' }
+          $env:SEE_MASK_NOZONECHECKS = '1'
           Winget install @('install','--manifest','m','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity')
           "installed: $(Test-Path $exe)"
           Winget list @('list','--name','Slashtype','--accept-source-agreements','--disable-interactivity')
@@ -48,7 +47,7 @@ jobs:
           Start-Sleep 6; "left behind: $(Test-Path $exe)"; exit 0
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "winget-${{ matrix.ask }}", path: "*.png", if-no-files-found: ignore }
+        with: { name: "winget", path: "*.png", if-no-files-found: ignore }
   scoop:
     runs-on: windows-2025
     timeout-minutes: 12

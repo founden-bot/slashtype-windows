@@ -39,7 +39,7 @@ MADE TO GET THE TEXT EXACTLY RIGHT
 • A keyword works only at the start of a word, so web addresses and file paths are left alone.
 
 ONE LIBRARY ON EVERY COMPUTER (OPTIONAL)
-Connect a free account and your snippets are kept online, and the same keywords work in Slashtype for Mac, on iPhone and in your browser. Coming from TextExpander, Espanso, Beeftext, AutoHotkey or aText? Import your snippets on slashtype.co.
+Connect a free account and your snippets are kept online, and the same keywords work in Slashtype for Mac and in your browser. Coming from TextExpander, Espanso, Beeftext, AutoHotkey or aText? Import your snippets on slashtype.co.
 
 FREE, AND A FAIR PRICE FOR MORE
 Free: 20 snippets on this PC, for as long as you like. Personal library: unlimited snippets on up to 5 computers, Windows or Mac, for $39 once or $24 a year, bought on slashtype.co.
@@ -57,7 +57,7 @@ Dates, times, copied text and cursor position fill themselves in
 Autocorrect never changes your text
 What you had copied comes back, and snippets stay out of clipboard history
 Works without an account: 20 snippets free
-Optional sync with Mac, iPhone and browser
+Optional sync with Mac and browser
 Imports from TextExpander, Espanso, Beeftext, AutoHotkey, aText and CSV
 Snippets kept encrypted on your PC
 Runs natively on Intel, AMD and Arm PCs
