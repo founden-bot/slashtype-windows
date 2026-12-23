@@ -74,9 +74,8 @@ internal static class LiveTest
 
     const string Sig = "Kind regards,\nSam Rivera", Long = "It's \"done\": teh npm i -D (a[0]) omw -- 50% & more\n- one\n- two";
 
-    static void Run(Target t)
+    static void Front(Target t)
     {
-        Say("== " + t.Name);
         // A fresh machine can have its Start menu open: close it and click into the app, as a person would.
         for (int i = 0; i < 12 && (i == 0 || GetForegroundWindow() != t.Window); i++)
         {
@@ -88,6 +87,12 @@ internal static class LiveTest
             Thread.Sleep(400);
         }
         if (GetForegroundWindow() != t.Window) Say("in front instead: " + Title(GetForegroundWindow()));
+    }
+
+    static void Run(Target t)
+    {
+        Say("== " + t.Name);
+        Front(t);
         void Case(string what, string keys, string want, int gap)
         {
             string got = null;
@@ -98,7 +103,8 @@ internal static class LiveTest
                 var watch = new Thread(() => { while (watching) { var f = GetForegroundWindow(); if (f != t.Window) over = Title(f) + " "; Thread.Sleep(8); } }) { IsBackground = true }; watch.Start();
                 Type(keys, gap);
                 var clock = Stopwatch.StartNew(); bool same = false;
-                while (!same && clock.ElapsedMilliseconds < 5000) { Thread.Sleep(80); got = t.Read(); same = (got ?? "").Replace("\r\n", "\n").Replace("\r", "\n") == want; }
+                if (hold > 0) Thread.Sleep(1500); // asked for its text while keys are on their way, this field drops them
+                while (!same && clock.ElapsedMilliseconds < 5000) { Thread.Sleep(hold > 0 ? 600 : 80); got = t.Read(); same = (got ?? "").Replace("\r\n", "\n").Replace("\r", "\n") == want; }
                 watching = false; watch.Join();
                 if (same || over == null) break;
                 Say("        (" + what + ": once more, " + over.Trim() + " came in front)"); if (GetForegroundWindow() != t.Window) Shot("in-front"); SetForegroundWindow(t.Window); Thread.Sleep(700); if (Title(GetForegroundWindow()) == "Open") Press(27, 60); Thread.Sleep(800);
@@ -126,8 +132,8 @@ internal static class LiveTest
         t.Clear(); Type("Say ", 30);
         Chord(new ushort[] { 17, 18 }, 0xBF); Thread.Sleep(900);
         Shot(t.Name.Split(' ')[0] + "-search");
-        Type("talk soon", 30); Thread.Sleep(200); Press(13, 30);
-        for (int i = 0; i < 50 && t.Read() != "Say Thank you, talk soon."; i++) Thread.Sleep(100);
+        Type("talk soon", 30); Thread.Sleep(200); Press(13, 30); if (hold > 0) Thread.Sleep(1500);
+        for (int i = 0; i < 50 && t.Read() != "Say Thank you, talk soon."; i++) Thread.Sleep(hold > 0 ? 600 : 100);
         Check("Quick Search puts it in", t.Read(), "Say Thank you, talk soon.");
         Shot(t.Name.Split(' ')[0]);
     }
@@ -136,6 +142,7 @@ internal static class LiveTest
     static void Alone(Target t, Process app)
     {
         Say("== " + t.Name + " alone, Slashtype closed: " + app.HasExited);
+        Front(t);
         int lost = 0, all = 0;
         foreach (var gap in new[] { 35, 0 }) for (int i = 0; i < 21; i++)
         {
