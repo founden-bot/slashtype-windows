@@ -4,7 +4,7 @@ on: workflow_dispatch
 jobs:
   look:
     runs-on: windows-2025
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - name: Install PhraseExpress and let it write its first file
         shell: pwsh
@@ -13,11 +13,16 @@ jobs:
           Invoke-WebRequest https://www.phraseexpress.com/PhraseExpressSetup.exe -OutFile $setup -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
           Get-AuthenticodeSignature $setup | Format-List Status, @{n='By';e={$_.SignerCertificate.Subject}}
           Get-Item $setup | Format-List Length
-          Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait
+          # The setup starts the app at its end, so waiting for all its children would never end.
+          $p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -PassThru
+          "setup ended by itself: $($p.WaitForExit(70000))"
           $exe = Get-ChildItem 'C:\Program Files*\PhraseExpress\*.exe' | Sort-Object Length -Descending | Select-Object -First 1
           $exe | Format-List FullName, Length
           if (-not (Get-Process phraseexpress -ErrorAction SilentlyContinue)) { Start-Process $exe.FullName }
-          Start-Sleep 45
+          Start-Sleep 30
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size); $m.Save("$env:GITHUB_WORKSPACE\screen.png")
           Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
           Get-ChildItem $env:USERPROFILE, $env:ProgramData, $exe.DirectoryName -Recurse -Force -Include *.pexdb, *.pxp, *.pex*, phrases* -ErrorAction SilentlyContinue | Format-Table FullName, Length -AutoSize | Out-String -Width 200
       - name: What is in it
@@ -41,3 +46,6 @@ jobs:
                   print("NOT PLAIN SQLITE", e)
           '@ | Set-Content look.py
           python look.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screen, path: screen.png }
