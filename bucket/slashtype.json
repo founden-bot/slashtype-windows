@@ -11,7 +11,7 @@
     "Open Slashtype from the Start menu: change a sample snippet and type its keyword in any app."
   ],
   "url": "https://github.com/founden-bot/slashtype-windows/releases/download/v1.1.0/Slashtype-Setup-1.1.0.exe#/slashtype-setup.exe",
-  "hash": "9cac971e1fe291e9a08698ba4e1afb2c5ebc52e7bc6001c8cd927da8d52e86a8",
+  "hash": "854ebdbb4209b8e5a6e7cf1d381ee0b800fa419a4cf37a8b48ae0c2608545752",
   "installer": {
     "script": [
       "$setup = Start-Process -FilePath \"$dir\\slashtype-setup.exe\" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru",

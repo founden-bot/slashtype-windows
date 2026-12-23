@@ -1,6 +1,6 @@
 # Slashtype on the Microsoft Store: every field of the submission
 
-App: MSIX, reserved name "Slashtype: Text Expander" (second reserved name "Slashtype"). Package: Slashtype-1.0.1.msix (release build-19) (neutral: one package for x64, x86 and Arm64). Microsoft signs it.
+App: MSIX, reserved name "Slashtype: Text Expander" (second reserved name "Slashtype"). Package: Slashtype-1.1.0.msix (release build-23) (neutral: one package for x64, x86 and Arm64). Microsoft signs it.
 
 ## Pricing and availability
 Free. All markets. Discoverable in the Store. Release as soon as it passes certification. No trial, no add-ons.
@@ -30,6 +30,10 @@ HOW IT WORKS
 • Write a snippet once: a keyword and its text, one line or a whole page.
 • Type the keyword in any app. The text takes its place at once.
 • Forgot a keyword? Press Ctrl+Alt+/ over any app, type a few letters and press Enter.
+
+BRINGS OVER WHAT YOU HAVE
+• The first time it opens, it looks for the snippets you already have in Beeftext, AutoHotkey or espanso and brings over the ones you tick.
+• TextExpander, aText and CSV exports come in as a file, in Settings.
 
 MADE TO GET THE TEXT EXACTLY RIGHT
 • Autocorrect, smart quotes and auto-indent do not change it, and a line break never sends a half-finished chat message.
