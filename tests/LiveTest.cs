@@ -28,6 +28,8 @@ internal static class LiveTest
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int max);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
 
     static readonly StringBuilder report = new StringBuilder();
     static int bad;
@@ -71,7 +73,17 @@ internal static class LiveTest
     static void Run(Target t)
     {
         Say("== " + t.Name);
-        for (int i = 0; i < 25 && GetForegroundWindow() != t.Window; i++) { SetForegroundWindow(t.Window); Thread.Sleep(80); }
+        // A fresh machine can have its Start menu open: close it and click into the app, as a person would.
+        for (int i = 0; i < 12 && (i == 0 || GetForegroundWindow() != t.Window); i++)
+        {
+            if (GetForegroundWindow() != t.Window) { Press(27, 20); SetForegroundWindow(t.Window); Thread.Sleep(250); }
+            if (GetForegroundWindow() != t.Window) { ShowWindow(t.Window, 6); Thread.Sleep(300); ShowWindow(t.Window, 9); Thread.Sleep(500); }
+            GetWindowRect(t.Window, out var r); SetCursorPos((r.Left + r.Right) / 2, r.Top + (r.Bottom - r.Top) * 45 / 100);
+            SendInput(1, new[] { new INPUT { type = 0, u = new U { m = new MOUSE { flags = 2 } } } }, Marshal.SizeOf(typeof(INPUT)));
+            SendInput(1, new[] { new INPUT { type = 0, u = new U { m = new MOUSE { flags = 4 } } } }, Marshal.SizeOf(typeof(INPUT)));
+            Thread.Sleep(400);
+        }
+        if (GetForegroundWindow() != t.Window) Say("in front instead: " + Title(GetForegroundWindow()));
         void Case(string what, string keys, string want, int gap)
         {
             t.Clear(); Thread.Sleep(120);
