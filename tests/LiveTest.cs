@@ -74,6 +74,23 @@ internal static class LiveTest
 
     const string Sig = "Kind regards,\nSam Rivera", Long = "It's \"done\": teh npm i -D (a[0]) omw -- 50% & more\n- one\n- two";
 
+    static int lostAt;
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUI info);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] struct GUI { public int size, flags; public IntPtr active, focus, capture, menu, move, caret; public int l, t, r, b; }
+    static IntPtr noteField;
+    /// <summary>Which window has the keyboard when a field that should have text has none.</summary>
+    static string Where(Target t)
+    {
+        var info = new GUI { size = Marshal.SizeOf(typeof(GUI)) }; var front = GetForegroundWindow();
+        GetGUIThreadInfo(GetWindowThreadProcessId(front, out _), ref info);
+        var name = new StringBuilder(80); if (info.focus != IntPtr.Zero) GetClassName(info.focus, name, 80);
+        return "in front: " + (front == t.Window ? "the app" : Title(front)) + "; keyboard: " + info.focus + " " + name + "; the field read: " + noteField + " exists " + IsWindow(noteField) + " visible " + IsWindowVisible(noteField);
+    }
+
     static void Front(Target t)
     {
         // A fresh machine can have its Start menu open: close it and click into the app, as a person would.
@@ -110,6 +127,7 @@ internal static class LiveTest
                 Say("        (" + what + ": once more, " + over.Trim() + " came in front)"); if (GetForegroundWindow() != t.Window) Shot("in-front"); SetForegroundWindow(t.Window); Thread.Sleep(700); if (Title(GetForegroundWindow()) == "Open") Press(27, 60); Thread.Sleep(800);
             }
             Check(what + (gap == 0 ? " (burst)" : ""), got, want);
+            if (hold > 0 && got != null && got.Length == 0) { Say("        " + Where(t)); if (lostAt++ < 2) Shot("lost-" + lostAt); }
         }
         Copy("the person's own copy");
         foreach (var gap in new[] { 35, 0 })
@@ -213,7 +231,7 @@ internal static class LiveTest
         Say("Notepad's text field: " + edit.Current.ClassName);
         if (hold == 0) return new Target { Name = "Notepad", Window = window, Clear = SelectAllDelete, Read = () => TextOf(edit) };
         // Windows 11's: read from the field itself, and cleared by it, since it takes Ctrl+A late on a busy machine.
-        var field = (IntPtr)edit.Current.NativeWindowHandle; Say("read from the field itself: " + (field != IntPtr.Zero)); Thread.Sleep(30000);
+        var field = (IntPtr)edit.Current.NativeWindowHandle; noteField = field; Say("read from the field itself: " + (field != IntPtr.Zero)); Thread.Sleep(30000);
         return new Target { Name = "Notepad (Windows 11)", Window = window,
             Clear = () => { Thread.Sleep(300); SendMessageText(field, 0x000C, IntPtr.Zero, ""); Press(35, 60); Thread.Sleep(200); },
             Read = () => { var s = new StringBuilder(4000); SendMessageBuf(field, 0x000D, (IntPtr)4000, s); return s.ToString(); } };
