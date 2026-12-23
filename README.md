@@ -11,7 +11,7 @@ scoop install slashtype/slashtype
 
 It works without an account for 20 snippets. Windows 10 (1903) or later, x64 and Arm.
 
-**Coming from another app**: the first time it opens, it finds the snippets you have in [Beeftext](https://slashtype.co/beeftext-alternative), [AutoHotkey](https://slashtype.co/autohotkey-hotstrings) (`::btw::by the way`) or espanso, and brings over the ones you tick. It only reads those apps' files, and sends nothing. TextExpander, aText, Raycast and CSV exports come in as a file, in Settings.
+**Coming from another app**: the first time it opens, it finds the snippets you have in [Beeftext](https://slashtype.co/beeftext-alternative), [AutoHotkey](https://slashtype.co/autohotkey-hotstrings) (`::btw::by the way`) or espanso, and brings over the ones you tick. It only reads those apps' files, and sends nothing. [TextExpander](https://slashtype.co/textexpander-windows-alternative), aText, Raycast and CSV exports come in as a file, in Settings.
 
 ## The source
 
