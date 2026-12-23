@@ -44,8 +44,9 @@ jobs:
           Start-Process "$e\espansod.exe" -ArgumentList 'match','list' -Wait -NoNewWindow
           # AutoHotkey's own check of the script, then a shortcut to it where Windows starts things.
           $a = "$([Environment]::GetFolderPath('MyDocuments'))\AutoHotkey"; New-Item $a -ItemType Directory -Force | Out-Null
-          Copy-Item tests\import\hotstrings.ahk "$a\mine.ahk"; Set-Content "$a\AutoCorrect.ahk" "::teh::the"
-          $p = Start-Process ahk\AutoHotkey64.exe -ArgumentList '/ErrorStdOut','/validate',"`"$a\mine.ahk`"" -Wait -PassThru -NoNewWindow; "AutoHotkey says of the script: $($p.ExitCode)"
+          Get-Content tests\import\hotstrings.ahk -Encoding utf8 | Where-Object { $_ -ne '::same1::' } | Set-Content "$a\mine.ahk" -Encoding utf8BOM; # stacked on another: version 1 only
+          Set-Content "$a\AutoCorrect.ahk" "::teh::the"
+          $p = Start-Process ahk\AutoHotkey64.exe -ArgumentList '/ErrorStdOut','/validate',"`"$a\mine.ahk`"" -Wait -PassThru -NoNewWindow; "AutoHotkey says of the script: $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
           $far = "$env:USERPROFILE\scripts"; New-Item $far -ItemType Directory -Force | Out-Null; Set-Content "$far\far.ahk" "::farkey::from a linked script"
           $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\far.lnk"); $s.TargetPath = "$PWD\ahk\AutoHotkey64.exe"; $s.Arguments = "`"$far\far.ahk`""; $s.Save()
       - name: What Slashtype finds

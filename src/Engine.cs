@@ -251,6 +251,7 @@ namespace Slashtype
             while (true)
             {
                 Key key; Matcher.Match match; bool accent;
+                Linger();
                 lock (gate)
                 {
                     if (held.Count == 0) { holding = false; return; }
@@ -260,7 +261,7 @@ namespace Slashtype
                 }
                 if (!match.Expands)
                 {
-                    bool modifier = (key.Vk >= Native.VK_SHIFT && key.Vk <= Native.VK_MENU) || (key.Vk >= Native.VK_LSHIFT && key.Vk <= Native.VK_RMENU);
+                    bool modifier = IsModifier(key.Vk);
                     if (modifier && key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(45);
                     PassOn(key, accent);
                     continue;
@@ -270,6 +271,20 @@ namespace Slashtype
         }
 
         private readonly HashSet<ushort> posted = new HashSet<ushort>();
+        private static bool IsModifier(ushort vk) => (vk >= Native.VK_SHIFT && vk <= Native.VK_MENU) || (vk >= Native.VK_LSHIFT && vk <= Native.VK_RMENU);
+        private int letterAt; private bool letters;
+        /// <summary>A key pressed right behind a letter given to Notepad's field can overtake it ("onw" for "now"): the keys
+        /// stay in this line until none has come for a moment.</summary>
+        private void Linger()
+        {
+            while (letters)
+            {
+                lock (gate) if (held.Count > 0) return;
+                if (unchecked(Environment.TickCount - letterAt) >= Settle) { letters = false; return; }
+                Thread.Sleep(5);
+            }
+        }
+
         /// <summary>One key that waited, to the app in front. Windows 11's Notepad loses keys that come right after a word
         /// ends (by itself too, with Slashtype closed, when they come without a pause), so there a letter goes to its field
         /// as a letter: that always arrives, and in order. A letter that joins an accent stays a key.</summary>
@@ -286,13 +301,17 @@ namespace Slashtype
                 {
                     posted.Add(key.Vk);
                     Native.PostMessage(late, 0x102, (IntPtr)text[0], (IntPtr)(1 | (int)(key.Scan << 16)));
+                    letters = true; letterAt = Environment.TickCount;
                     Thread.Sleep(5);
                     return;
                 }
             }
             posted.Remove(key.Vk);
+            // A key that does something (Return, an arrow) comes after the letters before it and before the letters after it.
+            bool acts = !key.Up && !IsModifier(key.Vk);
+            if (acts && letters) Thread.Sleep(Math.Max(0, Settle - unchecked(Environment.TickCount - letterAt)));
             Send(new List<Native.INPUT> { Again(key) });
-            if (!key.Up) Thread.Sleep(Pace);
+            if (!key.Up) Thread.Sleep(acts ? Late : Pace);
         }
 
         private void Expand(Matcher.Match match, Key trigger, bool passed = false)
@@ -408,6 +427,8 @@ namespace Slashtype
         /// <summary>Between two keys that waited, in Windows 11's Notepad. By itself, with Slashtype closed, it loses letters
         /// that come without a pause (6 of 105 lines, 23 Dec 2026) and none that come 35 ms apart (0 of 105).</summary>
         private const int Pace = 35;
+        /// <summary>How long after a letter given to its field the next real key can no longer overtake it.</summary>
+        private const int Settle = 150;
 
         /// <summary>A digit by its own key: the one above the letters, or the number pad's where that needs Shift (French).
         /// Never as a loose character, which Windows 11's Notepad repeats (7777777 for 0201237).</summary>
