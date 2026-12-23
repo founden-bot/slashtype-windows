@@ -168,6 +168,22 @@ internal static class LiveTest
             if (GetForegroundWindow() != t.Window) { SetForegroundWindow(t.Window); Thread.Sleep(900); if (GetForegroundWindow() != t.Window) { Say("alone   not in front"); continue; } } t.Clear(); Thread.Sleep(300); Type(keys, gap); Thread.Sleep(900); var got = t.Read(); all++;
             if (got != keys) { lost++; Say("alone   gap " + gap + ": got <" + got + "> want <" + keys + ">"); }
         }
+        if (noteField != IntPtr.Zero)
+        {
+            // A long text put into the field, and a letter typed right after it: how long until Notepad shows that letter.
+            int late = 0, rounds = 0; long worst = 0;
+            for (int i = 0; i < 14; i++)
+            {
+                if (GetForegroundWindow() != t.Window) { Front(t); if (GetForegroundWindow() != t.Window) continue; }
+                t.Clear(); Thread.Sleep(300); Type("x ", 35); Thread.Sleep(120);
+                SendMessageText(noteField, 0xC2, (IntPtr)1, Long.Replace("\n", "\r")); Thread.Sleep(90); Type(" y", 35);
+                var clock = Stopwatch.StartNew(); Thread.Sleep(1500); string got = "", want = "x " + Long + " y";
+                while (clock.ElapsedMilliseconds < 12000) { got = (t.Read() ?? "").Replace("\r\n", "\n").Replace("\r", "\n"); if (got == want) break; Thread.Sleep(600); }
+                rounds++; long took = clock.ElapsedMilliseconds; worst = Math.Max(worst, took);
+                if (took > 4900) { late++; Say("alone   a letter after a long text: " + took + " ms, " + (got == want ? "it came" : "got <" + Show(got) + ">")); }
+            }
+            Say("alone: a letter after a long text took 5 s or more in " + late + " of " + rounds + ", at most " + worst + " ms");
+        }
         Say("alone: " + lost + " of " + all + " came out wrong"); if (all == 0) bad++;
     }
 
