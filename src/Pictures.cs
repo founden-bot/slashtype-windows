@@ -23,17 +23,17 @@ namespace Slashtype
             var app = new App(); // resource addresses need an application
             look = new ResourceDictionary { Source = new Uri("pack://application:,,,/Slashtype;component/Look.xaml") };
             var engine = new Engine(); var library = new Library(engine);
-            library.PretendPrice("$39 once", "$24 a year");
+            Startup.Pretend = true; library.PretendPrice("$39 once", "$24 a year");
 
             Scene("01-type", "Type a keyword. Get the whole text.", "Works in any app: mail, chat, documents, the browser.", Before());
             var main = new MainWindow(library, engine); Pick(main, "/meet");
-            Scene("02-library", "Everything you type often, one keyword away", "Write it once. Change it once.", App("Slashtype", main, 1180, 740));
-            var quick = new QuickSearch(library, engine); quick.Query.Text = "re"; quick.Fill();
+            Scene("02-library", "Everything you type often, one keyword away", "Write it once. Change it once.", App("Slashtype", main, 1040, 600));
+            var quick = new QuickSearch(library, engine); quick.Query.Text = "re"; quick.List.MaxHeight = 300; quick.Fill();
             Scene("03-search", "Forgot the keyword? Quick Search finds it", "Ctrl + Alt + / over any app. Enter puts it in where you were typing.", Over(quick));
             var second = new MainWindow(library, engine); Pick(second, "/followup");
-            Scene("04-dates", "Dates, times and what you copied fill themselves in", "{date}, {time}, {clipboard}, and the cursor where you want it.", App("Slashtype", second, 1180, 740));
+            Scene("04-dates", "Dates, times and what you copied fill themselves in", "{date}, {time}, {clipboard}, and the cursor where you want it.", App("Slashtype", second, 1040, 600));
             var third = new MainWindow(library, engine); third.Show(true);
-            Scene("05-library-everywhere", "One library on your PC, Mac and iPhone", "Free for 20 snippets on this PC, no account needed.", App("Slashtype", third, 1180, 740));
+            Scene("05-library-everywhere", "One library on your PC, Mac and iPhone", "Free for 20 snippets on this PC, no account needed.", App("Slashtype", third, 1040, 600));
             return 0;
         }
 
@@ -57,7 +57,10 @@ namespace Slashtype
             var all = new Grid { Width = width, Height = height }; all.Children.Add(shadow); all.Children.Add(clip); all.Children.Add(edge);
             return all;
         }
-        private static FrameworkElement App(string title, Window w, double width, double height) => Shell(title, Detach(w), width, height);
+        private static FrameworkElement App(string title, Window w, double width, double height)
+        {
+            var shell = Shell(title, Detach(w), width, height); shell.LayoutTransform = new ScaleTransform(1.3, 1.3); return shell;
+        }
 
         private static FrameworkElement Note(string title, string[] lines, string end, double width, double height)
         {
@@ -69,10 +72,11 @@ namespace Slashtype
 
         private static FrameworkElement Before()
         {
-            var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) }); grid.ColumnDefinitions.Add(new ColumnDefinition());
-            var left = Note("New message", new[] { "Hi Dana,", "" }, "/meet", 690, 520);
-            var right = Note("New message", new[] { "Hi Dana,", "", "Happy to meet. Here is my calendar, pick any slot that suits you:", "https://cal.example.com/sam/30min", "", "If none of them work, send me two times and I'll make one fit.", "", "Sam" }, null, 690, 520);
+            var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) }); grid.ColumnDefinitions.Add(new ColumnDefinition());
+            var left = Note("New message", new[] { "Hi Dana,", "" }, "/meet", 690, 560);
+            var right = Note("New message", new[] { "Hi Dana,", "", "Happy to meet. Here is my calendar, pick any slot that suits you:", "https://cal.example.com/sam/30min", "", "If none of them work, send me two times and I'll make one fit.", "", "Sam" }, null, 690, 560);
             var arrow = Text("\u2192", 58, FontWeights.Normal, "#D4361C"); arrow.HorizontalAlignment = HorizontalAlignment.Center; arrow.VerticalAlignment = VerticalAlignment.Center;
+            grid.LayoutTransform = new ScaleTransform(1.18, 1.18);
             Grid.SetColumn(arrow, 1); Grid.SetColumn(right, 2); grid.Children.Add(left); grid.Children.Add(arrow); grid.Children.Add(right);
             return grid;
         }
@@ -81,8 +85,8 @@ namespace Slashtype
         {
             var grid = new Grid();
             var under = Note("Reply", new[] { "Hello Priya,", "", "Thanks for the photos, that makes it clear." }, "", 1180, 700); under.Opacity = 0.75; grid.Children.Add(under);
-            var card = (FrameworkElement)Detach(quick); card.Width = 640; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Top; card.Margin = new Thickness(0, 150, 0, 0);
-            card.LayoutTransform = new ScaleTransform(1.15, 1.15); grid.Children.Add(card);
+            var card = (FrameworkElement)Detach(quick); card.Width = 640; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Top; card.Margin = new Thickness(0, 118, 0, 0);
+            card.LayoutTransform = new ScaleTransform(1.35, 1.35); grid.Children.Add(card);
             return grid;
         }
 
@@ -94,7 +98,7 @@ namespace Slashtype
             var h = Text(head, 58, FontWeights.SemiBold); h.TextAlignment = TextAlignment.Center; words.Children.Add(h);
             var l = Text(line, 27, FontWeights.Normal, "#555555"); l.TextAlignment = TextAlignment.Center; l.Margin = new Thickness(0, 12, 0, 0); words.Children.Add(l);
             page.Children.Add(words);
-            picture.HorizontalAlignment = HorizontalAlignment.Center; picture.VerticalAlignment = VerticalAlignment.Top; picture.Margin = new Thickness(0, 262, 0, 0);
+            picture.HorizontalAlignment = HorizontalAlignment.Center; picture.VerticalAlignment = VerticalAlignment.Top; picture.Margin = new Thickness(0, 244, 0, 0);
             page.Children.Add(picture);
             for (int i = 0; i < 3; i++)
             {

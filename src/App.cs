@@ -36,9 +36,10 @@ namespace Slashtype
     internal static class Startup
     {
         private const string Path = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        internal static bool Pretend;
         public static bool On
         {
-            get { try { using (var k = Registry.CurrentUser.OpenSubKey(Path)) return k?.GetValue("Slashtype") != null; } catch (Exception) { return false; } }
+            get { if (Pretend) return true; try { using (var k = Registry.CurrentUser.OpenSubKey(Path)) return k?.GetValue("Slashtype") != null; } catch (Exception) { return false; } }
             set
             {
                 try

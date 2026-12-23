@@ -16,11 +16,11 @@
   <Style x:Key="Field" TargetType="TextBox">
     <Setter Property="FontFamily" Value="{StaticResource Sans}"/><Setter Property="FontSize" Value="14"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
     <Setter Property="Padding" Value="10,8"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="Background" Value="White"/>
-    <Setter Property="CaretBrush" Value="{StaticResource Ink}"/><Setter Property="SelectionBrush" Value="#D4361C"/><Setter Property="SelectionOpacity" Value="0.25"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="CaretBrush" Value="{StaticResource Ink}"/><Setter Property="SelectionBrush" Value="#D4361C"/><Setter Property="SelectionOpacity" Value="0.25"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
       <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
         <Grid>
-          <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#757575" FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" Margin="12,8" TextWrapping="Wrap" IsHitTestVisible="False" Visibility="Collapsed"/>
+          <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#757575" FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" Margin="12,8" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" TextWrapping="Wrap" IsHitTestVisible="False" Visibility="Collapsed"/>
           <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"/>
         </Grid>
       </Border>
@@ -55,6 +55,13 @@
         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#171717"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger>
       </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+
+  <Style TargetType="ScrollBar">
+    <Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/><Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+      <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#C4C4C4" CornerRadius="3" Width="6" HorizontalAlignment="Right"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
 
