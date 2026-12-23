@@ -272,6 +272,8 @@ namespace Slashtype
 
             bool remote = Remote.Contains(app), number = IsNumber(text);
             var late = Native.LateField(front);
+            // There the keyword's last letters can still be on their way when a Backspace is already carried out.
+            if (late != IntPtr.Zero && erase > 0) Settle(late, Native.Caret(late), 4);
             long caret = late == IntPtr.Zero ? -1 : Native.Caret(late);
             if (start.Count > 0) Send(start);
             if (remote || number || !Lend(text.Replace("\n", "\r\n")))
@@ -292,7 +294,7 @@ namespace Slashtype
                 ushort with = insertKey ? Native.VK_SHIFT : Native.VK_CONTROL, key = insertKey ? Native.VK_INSERT : Native.VK_V;
                 // The keyword is gone before Ctrl goes down, and Ctrl stays down until the app has read the text: an app that
                 // looks at Ctrl late would otherwise erase whole words or type a bare v.
-                if (erase > 0 || modifiers.Count > 0) Settle(late, caret);
+                if (erase > 0 || modifiers.Count > 0) Settle(late, caret, 12);
                 bool early = clipboard.Read; // something read it before the paste was even asked for: that was not the paste
                 Send(new List<Native.INPUT> { Press(with, false), Press(key, false), Press(key, true) });
                 bool taken = clipboard.WaitTaken(1500);
@@ -318,7 +320,7 @@ namespace Slashtype
         }
 
         /// <summary>Gives the app a moment to take the keys sent so far; Windows 11's Notepad until its cursor has come to rest.</summary>
-        private static void Settle(IntPtr late, long before)
+        private static void Settle(IntPtr late, long before, int patience)
         {
             Thread.Sleep(10);
             if (late == IntPtr.Zero) return;
@@ -329,7 +331,7 @@ namespace Slashtype
                 if (now < 0) { Thread.Sleep(90); return; }
                 if (now != before) moved = true;
                 still = now == last ? still + 1 : 0; last = now;
-                if (still >= (moved ? 2 : 12)) return;
+                if (still >= (moved ? 2 : patience)) return;
                 Thread.Sleep(12);
             }
         }

@@ -14,20 +14,27 @@ namespace Slashtype
         private readonly Engine engine;
         private IntPtr before;
         private readonly System.Windows.Threading.DispatcherTimer front = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-        private int tries;
+        private int opened;
+        /// <summary>Milliseconds since it opened.</summary>
+        private int SinceOpen => unchecked(Environment.TickCount - opened);
 
         internal QuickSearch(Library library, Engine engine)
         {
             this.library = library; this.engine = engine;
             InitializeComponent();
-            Deactivated += (s, e) => { if (IsVisible) Leave(); };
+            Deactivated += (s, e) =>
+            {
+                if (!IsVisible) return;
+                if (SinceOpen > 700) { Leave(); return; }
+                Log.Write("Quick Search: " + Native.ProcessName(Native.GetForegroundWindow()) + " took the keyboard back"); // the timer takes it again
+            };
             PreviewKeyDown += OnKeys;
             // An app that is just opening can keep the keyboard: ask again, and never stand there without it.
             front.Tick += (s, e) =>
             {
                 if (!IsVisible) { front.Stop(); return; }
-                if (HasKeyboard) { Query.Focus(); if (++tries > 4) front.Stop(); return; }
-                if (++tries > 20) { front.Stop(); Log.Write("Quick Search did not get the keyboard"); Leave(); return; }
+                if (HasKeyboard) { Query.Focus(); if (SinceOpen > 700) front.Stop(); return; }
+                if (SinceOpen > 1500) { front.Stop(); Log.Write("Quick Search did not get the keyboard"); Leave(); return; }
                 Native.TakeKeyboard(new WindowInteropHelper(this).Handle);
                 Activate(); Query.Focus();
             };
@@ -38,7 +45,7 @@ namespace Slashtype
         internal void Open()
         {
             if (IsVisible) { Leave(); return; }
-            before = Native.GetForegroundWindow();
+            before = Native.GetForegroundWindow(); opened = Environment.TickCount;
             Query.Text = ""; Fill();
             var screen = System.Windows.Forms.Screen.FromHandle(before).WorkingArea;
             Show();
@@ -50,7 +57,7 @@ namespace Slashtype
             Native.TakeKeyboard(new WindowInteropHelper(this).Handle);
             Query.Focus();
             engine.Editing = true;
-            tries = 0; front.Start();
+            front.Start();
         }
 
         private void Leave() { front.Stop(); engine.Editing = false; Hide(); }
