@@ -1,0 +1,81 @@
+# The apps people come from, installed for real: each writes its own files, and Slashtype has to find them by itself.
+name: import
+on:
+  workflow_dispatch:
+    inputs:
+      build: { description: "The build to test (its number)", required: true }
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "build-${{ inputs.build }}" }
+jobs:
+  import:
+    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-11-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: gh release download "$TAG" -p kit.zip && 7z x -bso0 kit.zip
+      - name: The other apps, and their own files
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest https://github.com/xmichelo/Beeftext/releases/download/v16.0/Beeftext-16.0-Installer.exe -OutFile bt.exe
+          Invoke-WebRequest https://github.com/espanso/espanso/releases/latest/download/Espanso-Win-Portable-x86_64.zip -OutFile es.zip
+          Invoke-WebRequest https://www.autohotkey.com/download/ahk-v2.zip -OutFile ahk.zip
+          Expand-Archive es.zip es; Expand-Archive ahk.zip ahk
+          Start-Process .\bt.exe -ArgumentList '/S' -Wait
+          $bt = Get-ChildItem "$env:ProgramFiles\Beeftext\Beeftext.exe", "${env:ProgramFiles(x86)}\Beeftext\Beeftext.exe", "$env:LOCALAPPDATA\Programs\Beeftext\Beeftext.exe" -ErrorAction Ignore | Select-Object -First 1
+          "Beeftext at $bt"
+          # A list in Beeftext's first format: the real Beeftext converts it to its newest and saves that itself.
+          $d = "$env:LOCALAPPDATA\beeftext.org\Beeftext"; New-Item $d -ItemType Directory -Force | Out-Null
+          $combos = 1..24 | ForEach-Object { @{ uuid = "{$([guid]::NewGuid())}"; name = "Reply $_"; comboText = "xr$_"; substitutionText = "Answer number $_, sent on #{date}"; created = '2024-01-02T10:00:00.000'; lastModified = '2024-01-02T10:00:00.000'; enabled = $true } }
+          @{ fileFormatVersion = 1; combos = $combos } | ConvertTo-Json -Depth 5 | Set-Content "$d\comboList.json" -Encoding utf8
+          Start-Process $bt.FullName; Start-Sleep 12
+          "Beeftext runs: $((Get-Process Beeftext -ErrorAction Ignore).Count)"; Get-Content "$d\comboList.json" -TotalCount 14; Get-Content "$d\log.txt" -ErrorAction Ignore | Select-Object -Last 5
+          # espanso makes its own folder and first file; the person adds to it.
+          $e = (Get-ChildItem es -Recurse -Filter espansod.exe | Select-Object -First 1).DirectoryName
+          $env:ESPANSO_CONFIG_DIR = $null
+          Start-Process "$e\espansod.exe" -ArgumentList 'path' -Wait -NoNewWindow
+          $m = "$env:APPDATA\espanso\match\base.yml"; if (-not (Test-Path $m)) { "espanso keeps it elsewhere"; $m = (Get-ChildItem es -Recurse -Filter base.yml | Select-Object -First 1).FullName; New-Item "$env:APPDATA\espanso\match" -ItemType Directory -Force | Out-Null; Copy-Item $m "$env:APPDATA\espanso\match\base.yml"; $m = "$env:APPDATA\espanso\match\base.yml" }
+          Add-Content $m "`n  - trigger: `":addr`"`n    replace: |`n      12 Mill Lane`n      Springfield`n"
+          Start-Process "$e\espansod.exe" -ArgumentList 'match','list' -Wait -NoNewWindow
+          # AutoHotkey's own check of the script, then a shortcut to it where Windows starts things.
+          $a = "$([Environment]::GetFolderPath('MyDocuments'))\AutoHotkey"; New-Item $a -ItemType Directory -Force | Out-Null
+          Copy-Item tests\import\hotstrings.ahk "$a\mine.ahk"; Set-Content "$a\AutoCorrect.ahk" "::teh::the"
+          $p = Start-Process ahk\AutoHotkey64.exe -ArgumentList '/ErrorStdOut','/validate',"`"$a\mine.ahk`"" -Wait -PassThru -NoNewWindow; "AutoHotkey says of the script: $($p.ExitCode)"
+          $far = "$env:USERPROFILE\scripts"; New-Item $far -ItemType Directory -Force | Out-Null; Set-Content "$far\far.ahk" "::farkey::from a linked script"
+          $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\far.lnk"); $s.TargetPath = "$PWD\ahk\AutoHotkey64.exe"; $s.Arguments = "`"$far\far.ahk`""; $s.Save()
+      - name: What Slashtype finds
+        shell: pwsh
+        run: |
+          Start-Process app\Slashtype.exe -ArgumentList '--read-snippets','this-pc','found.json' -Wait
+          $f = Get-Content found.json -Encoding utf8 | ConvertFrom-Json
+          foreach ($h in $f) { "$($h.app): $($h.rows.Count) snippets, $($h.leftOut) left out: $(($h.rows | Select-Object -First 40 | ForEach-Object { $_.keyword }) -join ' ')" }
+          $bt = $f | Where-Object app -eq 'Beeftext'; $ah = $f | Where-Object app -eq 'AutoHotkey'; $es = $f | Where-Object app -eq 'espanso'
+          $ok = $bt.rows.Count -eq 24 -and $bt.rows[0].text -eq 'Answer number 1, sent on {date}' -and ($ah.rows.keyword -contains 'btw') -and ($ah.rows.keyword -contains 'farkey') -and ($ah.rows.keyword -notcontains 'teh') -and ($es.rows | Where-Object keyword -eq ':addr').text -eq "12 Mill Lane`nSpringfield`n"
+          "ALL RIGHT: $ok"; if (-not $ok) { exit 1 }
+      - name: A person does it
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($k in @(@('Windows\OOBE','DisablePrivacyExperience'))) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\$($k[0])" -Force | Out-Null; Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\$($k[0])" $k[1] 1 -Type DWord }
+          Stop-Process -Name WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OneDrive, OneDriveSetup, wsl -Force -ErrorAction Ignore
+          New-Item said -ItemType Directory -Force | Out-Null
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+          $A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD\said\$n.png") }
+          function Find($w, $id) { $w.FindFirst($T::Descendants, (New-Object System.Windows.Automation.PropertyCondition $A::AutomationIdProperty, $id)) }
+          function Press($e) { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          Start-Process app\Slashtype.exe
+          $w = $null; foreach ($n in 1..40) { Start-Sleep -Milliseconds 500; $w = $A::RootElement.FindFirst($T::Children, (New-Object System.Windows.Automation.PropertyCondition $A::NameProperty, 'Slashtype')); if ($w -and (Find $w 'ImportGo')) { break } }
+          Start-Sleep 1; Shot 'found'
+          "it says: $((Find $w 'ImportTitle').Current.Name) / $((Find $w 'ImportLine').Current.Name) / $((Find $w 'ImportRoom').Current.Name)"
+          $go = Find $w 'ImportGo'; "the button: $($go.Current.Name)"; Press $go; Start-Sleep 2; Shot 'came'
+          "then: $((Find $w 'ImportTitle').Current.Name) / $((Find $w 'ImportLine').Current.Name) / $((Find $w 'PlanLine').Current.Name)"
+          Stop-Process -Name Beeftext -Force -ErrorAction Ignore
+          Get-Content "$env:LOCALAPPDATA\Slashtype\Slashtype.log"
+          if ((Find $w 'PlanLine').Current.Name -notlike '20 of 20*') { exit 1 }
+      - if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob; mkdir -p up; for f in said/*.png found.json; do cp "$f" "up/import-${{ matrix.os }}-$(basename "$f")"; done; gh release upload "$TAG" up/* --clobber
