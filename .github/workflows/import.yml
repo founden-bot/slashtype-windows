@@ -35,8 +35,11 @@ jobs:
           # espanso makes its own folder and first file; the person adds to it.
           $e = (Get-ChildItem es -Recurse -Filter espansod.exe | Select-Object -First 1).DirectoryName
           $env:ESPANSO_CONFIG_DIR = $null
-          Start-Process "$e\espansod.exe" -ArgumentList 'path' -Wait -NoNewWindow
-          $m = "$env:APPDATA\espanso\match\base.yml"; if (-not (Test-Path $m)) { "espanso keeps it elsewhere"; $m = (Get-ChildItem es -Recurse -Filter base.yml | Select-Object -First 1).FullName; New-Item "$env:APPDATA\espanso\match" -ItemType Directory -Force | Out-Null; Copy-Item $m "$env:APPDATA\espanso\match\base.yml"; $m = "$env:APPDATA\espanso\match\base.yml" }
+          Start-Process "$e\espansod.exe" -ArgumentList 'launcher'; $m = $null
+          foreach ($n in 1..30) { Start-Sleep 1; $m = Get-ChildItem "$env:APPDATA\espanso\match\base.yml", "$e\.espanso\match\base.yml" -ErrorAction Ignore | Select-Object -First 1; if ($m) { break } }
+          "espanso's own file: $m"; Stop-Process -Name espansod -Force -ErrorAction Ignore
+          if (-not $m) { exit 1 }
+          if ($m.FullName -notlike "$env:APPDATA*") { New-Item "$env:APPDATA\espanso" -ItemType Directory -Force | Out-Null; Copy-Item "$e\.espanso\*" "$env:APPDATA\espanso" -Recurse -Force; $m = "$env:APPDATA\espanso\match\base.yml" }
           Add-Content $m "`n  - trigger: `":addr`"`n    replace: |`n      12 Mill Lane`n      Springfield`n"
           Start-Process "$e\espansod.exe" -ArgumentList 'match','list' -Wait -NoNewWindow
           # AutoHotkey's own check of the script, then a shortcut to it where Windows starts things.
