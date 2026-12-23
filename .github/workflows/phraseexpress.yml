@@ -23,14 +23,13 @@ jobs:
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size); $m.Save("$env:GITHUB_WORKSPACE\screen.png")
           Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
-          Get-ChildItem $env:USERPROFILE, $env:ProgramData, $home1 -Recurse -Force -Include *.pexdb, *.pxp, *.pex*, phrases* -ErrorAction SilentlyContinue | Format-Table FullName, Length -AutoSize | Out-String -Width 200
+          Get-ChildItem "$env:APPDATA\PhraseExpress" -Recurse | Format-Table FullName, Length -AutoSize | Out-String -Width 200
       - name: What is in it
         shell: pwsh
         run: |
           @'
           import glob, os, sqlite3, shutil, sys
-          roots = [os.environ["USERPROFILE"], os.environ["ProgramData"], r"C:\Program Files", r"C:\Program Files (x86)"]
-          seen = [p for r in roots for p in glob.glob(r + "/**/*.pexdb", recursive=True)]
+          seen = glob.glob(os.environ["APPDATA"] + "/PhraseExpress/**/*.pexdb", recursive=True)
           for n, p in enumerate(seen):
               copy = os.path.join(os.environ["RUNNER_TEMP"], f"c{n}.db"); shutil.copy(p, copy)
               print("FILE", p, os.path.getsize(p), open(copy, "rb").read(48))
