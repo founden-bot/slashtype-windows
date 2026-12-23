@@ -1,0 +1,23 @@
+name: release
+# Publishes the setup of one build as this version's release: the file slashtype.co, winget and Scoop all serve.
+on:
+  workflow_dispatch:
+    inputs:
+      build: { description: "Build number (the n of build-n)", required: true }
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          V=$(cat VERSION)
+          gh release download "build-${{ inputs.build }}" -p "Slashtype-Setup-$V.exe"
+          SHA=$(sha256sum "Slashtype-Setup-$V.exe" | cut -d' ' -f1)
+          printf 'Type `/addr` in any app on your PC and it becomes the whole address.\n\nOpen `Slashtype-Setup-%s.exe` to install it, for you alone and without an administrator. Windows 10 (1903) or later, x64 and Arm.\n\nSHA-256: `%s`\n\nMore: https://slashtype.co/windows\n' "$V" "$SHA" > notes.md
+          TAG=$(gh api "repos/$GH_REPO/git/ref/tags/build-${{ inputs.build }}" --jq .object.sha)
+          gh release create "v$V" "Slashtype-Setup-$V.exe" --title "Slashtype $V for Windows" --notes-file notes.md --target "$TAG" --latest

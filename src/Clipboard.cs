@@ -93,10 +93,11 @@ namespace Slashtype
         /// <summary>Puts the snippet on the clipboard; false when that did not work in time.</summary>
         public bool Lend(string text)
         {
-            bool ok = false;
+            bool ok = false, late = false;
             taken.Reset(); watched.Reset();
             bool answered = On(() =>
             {
+                if (Volatile.Read(ref late)) return; // the snippet was typed meanwhile
                 giveBack.Stop();
                 bool ours = kept != null && Native.GetClipboardOwner() == window.Handle;
                 if (!Open()) return;
@@ -108,9 +109,11 @@ namespace Slashtype
                     Native.SetClipboardData(Native.CF_UNICODETEXT, IntPtr.Zero);
                     MarkPrivate();
                     ok = true;
+                    giveBack.Interval = 15_000; giveBack.Start(); // whatever happens next, it is only lent
                 }
                 finally { Native.CloseClipboard(); }
             }, 1200);
+            Volatile.Write(ref late, true);
             if (!answered) Log.Write("clipboard: no answer in time, typing instead");
             return answered && ok;
         }
@@ -129,13 +132,15 @@ namespace Slashtype
 
         /// <summary>Gives the person's clipboard back in a moment (unless they copy something first).</summary>
         public void GiveBackIn(int milliseconds) => On(() => { giveBack.Stop(); giveBack.Interval = Math.Max(1, milliseconds); giveBack.Start(); }, 200);
-        public void GiveBackNow() => On(GiveBack, 500);
+        public void GiveBackNow() { for (int i = 0; i < 5; i++) { On(GiveBack, 500); if (kept == null) return; } }
 
         private void GiveBack()
         {
             giveBack.Stop();
+            if (kept == null || Native.GetClipboardOwner() != window.Handle) { kept = null; lent = null; return; }
+            // Another program has it open right now: the person's copy waits here until it can go back.
+            if (!Open()) { giveBack.Interval = 250; giveBack.Start(); return; }
             var back = kept; kept = null; lent = null;
-            if (back == null || Native.GetClipboardOwner() != window.Handle || !Open()) return;
             try
             {
                 if (Native.GetClipboardOwner() != window.Handle) return;

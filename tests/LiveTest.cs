@@ -101,7 +101,8 @@ internal static class LiveTest
         t.Clear(); Type("Say ", 30);
         Chord(new ushort[] { 17, 18 }, 0xBF); Thread.Sleep(900);
         Shot(t.Name.Split(' ')[0] + "-search");
-        Type("talk soon", 30); Thread.Sleep(200); Press(13, 30); Thread.Sleep(900);
+        Type("talk soon", 30); Thread.Sleep(200); Press(13, 30);
+        for (int i = 0; i < 50 && t.Read() != "Say Thank you, talk soon."; i++) Thread.Sleep(100);
         Check("Quick Search puts it in", t.Read(), "Say Thank you, talk soon.");
         Shot(t.Name.Split(' ')[0]);
     }
