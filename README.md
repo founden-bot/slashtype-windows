@@ -2,6 +2,17 @@
 
 Type `/keyword` in any app and it becomes the snippet's full text. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
 
+**Install**: the setup file from [slashtype.co/windows](https://slashtype.co/windows) or the [releases](https://github.com/founden-bot/slashtype-windows/releases/latest), or with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add slashtype https://github.com/founden-bot/slashtype-windows
+scoop install slashtype/slashtype
+```
+
+It works without an account for 20 snippets. Windows 10 (1903) or later, x64 and Arm.
+
+## The source
+
 - `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Library.cs` keeps and syncs the snippets.
 - `tests/`: types real keys into real apps (a text box, Notepad, Edge) and reads back what they hold.
 - `installer/`, `store/`: the installer and the package for the Microsoft Store.

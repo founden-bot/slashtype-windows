@@ -1,0 +1,39 @@
+name: packages
+# Installs the released version the way winget and Scoop do, and removes it again.
+on:
+  workflow_dispatch:
+jobs:
+  winget:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $v = (Get-Content VERSION).Trim()
+          Invoke-WebRequest "https://github.com/founden-bot/slashtype-windows/releases/download/v$v/Slashtype-Setup-$v.exe" -OutFile setup.exe
+          $sha = (Get-FileHash setup.exe).Hash
+          $files = python scripts/winget.py $v $sha (Get-Date -Format yyyy-MM-dd) | ConvertFrom-Json -AsHashtable
+          New-Item m -ItemType Directory | Out-Null
+          foreach ($f in $files.Keys) { [IO.File]::WriteAllText("$PWD\m\$(Split-Path $f -Leaf)", $files[$f]) }
+          winget --version
+          winget settings --enable LocalManifestFiles
+          winget validate --manifest m; "validate: $LASTEXITCODE"
+          winget install --manifest m --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Select-Object -Last 6; "install: $LASTEXITCODE"
+          "installed: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe)"
+          winget list Slashtype --accept-source-agreements --disable-interactivity | Select-Object -Last 3
+          winget uninstall --manifest m --silent --disable-interactivity | Select-Object -Last 2; "uninstall: $LASTEXITCODE"
+          Start-Sleep 6; "left behind: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe)"; exit 0
+  scoop:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          Invoke-RestMethod get.scoop.sh -OutFile install.ps1; ./install.ps1 -RunAsAdmin | Select-Object -Last 2
+          $env:PATH += ";$env:USERPROFILE\scoop\shims"
+          scoop install "$PWD\bucket\slashtype.json"
+          "installed: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe)"
+          scoop uninstall slashtype; Start-Sleep 6
+          "left behind: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe)"; exit 0

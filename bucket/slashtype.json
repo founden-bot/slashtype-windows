@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "description": "Text expander for Windows. Type a short keyword such as /sig in any app and it becomes the full text.",
+  "homepage": "https://slashtype.co/windows",
+  "license": {
+    "identifier": "Proprietary",
+    "url": "https://slashtype.co/legal/terms"
+  },
+  "notes": [
+    "Slashtype is installed for your Windows account by its own installer, and it keeps itself up to date.",
+    "Open Slashtype from the Start menu: change a sample snippet and type its keyword in any app."
+  ],
+  "url": "https://github.com/founden-bot/slashtype-windows/releases/download/v1.0.0/Slashtype-Setup-1.0.0.exe#/slashtype-setup.exe",
+  "hash": "26ec4262538dd7ee66404b7391ed78774f0dd265107f15829a28f38530c55b10",
+  "installer": {
+    "script": [
+      "$setup = Start-Process -FilePath \"$dir\\slashtype-setup.exe\" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru",
+      "$setup.WaitForExit()",
+      "if ($setup.ExitCode -ne 0) { throw \"Slashtype's installer stopped with exit code $($setup.ExitCode)\" }",
+      "Remove-Item \"$dir\\slashtype-setup.exe\""
+    ]
+  },
+  "uninstaller": {
+    "script": [
+      "$un = \"$env:LOCALAPPDATA\\Programs\\Slashtype\\unins000.exe\"",
+      "if (Test-Path $un) { Start-Process -FilePath $un -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait }"
+    ]
+  }
+}
