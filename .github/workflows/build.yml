@@ -5,6 +5,8 @@ on:
       identity: { description: "Package name from Partner Center", default: O-megaEnterprise.Slashtype }
       publisher: { description: "Publisher from Partner Center", default: CN=9D8F8F30-5209-4132-BD31-37C9520ADBEB }
       title: { description: "The name reserved in the Store", default: "Slashtype: Text Expander" }
+      os: { description: "Which machines type", default: '["windows-2025", "windows-11-arm"]' }
+      apps: { description: "Into which apps", default: '["own", "slow", "notepad", "edge", "editor"]' }
       live: { description: "Type into real apps too", type: boolean, default: true }
 permissions:
   contents: write
@@ -58,7 +60,7 @@ jobs:
   live:
     needs: build
     if: inputs.live
-    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-11-arm], app: [own, slow, notepad, edge, editor] } }
+    strategy: { fail-fast: false, matrix: { os: "${{ fromJSON(inputs.os) }}", app: "${{ fromJSON(inputs.apps) }}" } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

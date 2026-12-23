@@ -123,6 +123,7 @@ namespace Slashtype
                 if (!Edition.IsStore && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") == null) Slashtype.Startup.On = true;
             }
             if (!background) OpenWindow(false);
+            Dispatcher.BeginInvoke(new Action(() => { if (search == null) { search = new QuickSearch(library, engine); search.Warm(); } }), DispatcherPriority.ApplicationIdle);
             var walk = Environment.GetEnvironmentVariable("SLASHTYPE_WALK");
             if (walk != null && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) _ = Walk.Run(library, walk);
         }

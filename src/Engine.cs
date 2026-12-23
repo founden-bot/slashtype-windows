@@ -71,6 +71,12 @@ namespace Slashtype
             clipboard.GiveBackNow();
         }
 
+        private bool opening; private int openingSince;
+        /// <summary>From the search shortcut until its panel has the keyboard, keys wait: what is typed right after the
+        /// shortcut belongs to the search, not to the app behind it. Never longer than 1.2 seconds, whatever happens.</summary>
+        public void WaitForSearch() { lock (gate) { if (holding) return; opening = true; openingSince = Environment.TickCount; } }
+        public void SearchIsReady() { lock (gate) { if (!opening) return; opening = false; holding = true; } jobs.Add(this); }
+
         public void Insert(Snippet snippet, IntPtr into) => jobs.Add(new Insertion { Snippet = snippet, Into = into });
         public string ClipboardText() => clipboard.Text();
 
@@ -107,6 +113,12 @@ namespace Slashtype
                     var key = new Key { Vk = (ushort)k.vkCode, Scan = k.scanCode, Flags = k.flags };
                     lock (gate)
                     {
+                        if (opening)
+                        {
+                            held.Enqueue(key);
+                            if (unchecked(Environment.TickCount - openingSince) > 1200) { opening = false; holding = true; jobs.Add(this); }
+                            return (IntPtr)1;
+                        }
                         if (holding) { held.Enqueue(key); return (IntPtr)1; }
                         var match = Read(key);
                         if (match.Expands) { holding = true; jobs.Add(new Expansion { Match = match, Trigger = key }); return (IntPtr)1; }

@@ -27,6 +27,8 @@ internal static class LiveTest
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int max);
+    [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageText(IntPtr h, uint m, IntPtr w, string l);
+    [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageBuf(IntPtr h, uint m, IntPtr w, StringBuilder l);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -188,7 +190,12 @@ internal static class LiveTest
         edit.SetFocus();
         if (edit.Current.ClassName.StartsWith("RichEditD2D")) hold = 90;
         Say("Notepad's text field: " + edit.Current.ClassName);
-        return new Target { Name = "Notepad", Window = window, Clear = SelectAllDelete, Read = () => TextOf(edit) };
+        if (hold == 0) return new Target { Name = "Notepad", Window = window, Clear = SelectAllDelete, Read = () => TextOf(edit) };
+        // Windows 11's: read from the field itself, and cleared by it, since it takes Ctrl+A late on a busy machine.
+        var field = (IntPtr)edit.Current.NativeWindowHandle; Say("read from the field itself: " + (field != IntPtr.Zero)); Thread.Sleep(30000);
+        return new Target { Name = "Notepad (Windows 11)", Window = window,
+            Clear = () => { Thread.Sleep(300); SendMessageText(field, 0x000C, IntPtr.Zero, ""); Press(35, 60); Thread.Sleep(200); },
+            Read = () => { var s = new StringBuilder(4000); SendMessageBuf(field, 0x000D, (IntPtr)4000, s); return s.ToString(); } };
     }
 
     /// <summary>A page in Edge that says in its title what its field holds.</summary>

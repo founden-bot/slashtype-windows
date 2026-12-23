@@ -33,7 +33,7 @@ namespace Slashtype
             front.Tick += (s, e) =>
             {
                 if (!IsVisible) { front.Stop(); return; }
-                if (HasKeyboard) { Query.Focus(); if (SinceOpen > 700) front.Stop(); return; }
+                if (HasKeyboard) { Query.Focus(); engine.SearchIsReady(); if (SinceOpen > 700) front.Stop(); return; }
                 if (SinceOpen > 1500) { front.Stop(); Log.Write("Quick Search did not get the keyboard"); Leave(); return; }
                 Native.TakeKeyboard(new WindowInteropHelper(this).Handle);
                 Activate(); Query.Focus();
@@ -45,6 +45,7 @@ namespace Slashtype
         internal void Open()
         {
             if (IsVisible) { Leave(); return; }
+            engine.WaitForSearch();
             before = Native.GetForegroundWindow(); opened = Environment.TickCount;
             Query.Text = ""; Fill();
             var screen = System.Windows.Forms.Screen.FromHandle(before).WorkingArea;
@@ -57,10 +58,14 @@ namespace Slashtype
             Native.TakeKeyboard(new WindowInteropHelper(this).Handle);
             Query.Focus();
             engine.Editing = true;
+            if (HasKeyboard) engine.SearchIsReady();
             front.Start();
         }
 
-        private void Leave() { front.Stop(); engine.Editing = false; Hide(); }
+        private void Leave() { front.Stop(); engine.Editing = false; Hide(); engine.SearchIsReady(); }
+
+        /// <summary>Builds the panel out of sight once, so that its first opening is as quick as the next.</summary>
+        internal void Warm() { ShowActivated = false; Left = -20000; Show(); Hide(); ShowActivated = true; }
 
         internal void Fill()
         {
