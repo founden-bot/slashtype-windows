@@ -1,0 +1,16 @@
+# How long Windows waits for a program that watches keys, and what it does when the answer comes late. Engine.cs relies on it.
+name: hook-timeout
+on: { workflow_dispatch: {} }
+jobs:
+  measure:
+    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-11-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          Stop-Process -Name WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OneDrive, OneDriveSetup, wsl -Force -ErrorAction Ignore
+          "set by this Windows: '$((Get-ItemProperty 'HKCU:\Control Panel\Desktop').LowLevelHooksTimeout)'"
+          Add-Type -Path tests\HookTimeout.cs -ReferencedAssemblies System.Windows.Forms, System.Drawing
+          [HookTimeout]::Run()

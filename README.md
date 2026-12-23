@@ -11,13 +11,15 @@ scoop install slashtype/slashtype
 
 It works without an account for 20 snippets. Windows 10 (1903) or later, x64 and Arm.
 
+**Coming from another app**: the first time it opens, it finds the snippets you have in [Beeftext](https://slashtype.co/beeftext-alternative), [AutoHotkey](https://slashtype.co/autohotkey-hotstrings) (`::btw::by the way`) or espanso, and brings over the ones you tick. It only reads those apps' files, and sends nothing. TextExpander, aText, Raycast and CSV exports come in as a file, in Settings.
+
 ## The source
 
-- `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Library.cs` keeps and syncs the snippets.
+- `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Library.cs` keeps and syncs the snippets, `Import.cs` reads the other apps' files.
 - `tests/`: types real keys into real apps (a text box, Notepad, Edge) and reads back what they hold.
 - `installer/`, `store/`: the installer and the package for the Microsoft Store.
 
-**Build**: run the `build` workflow. It checks the rules (`Slashtype.exe --self-test`), makes the installer, the Store package and the store's pictures, and types into real apps on Windows Server (x64) and Windows 11 (Arm64). Everything lands on the release named after the run. Raise `VERSION` for a release.
+**Build**: run the `build` workflow. It checks the rules (`Slashtype.exe --self-test`), makes the installer, the Store package and the store's pictures, and types into real apps on Windows Server (x64) and Windows 11 (Arm64). Everything lands on the release named after the run. Raise `VERSION` for a release. The `import` workflow installs the real Beeftext, espanso and AutoHotkey, lets them write their own files, and has the app find and bring them over.
 
 What the app reads: the keys you press, to notice a keyword. It remembers at most the last 96 characters, in memory only, and sends none of it anywhere.
 
