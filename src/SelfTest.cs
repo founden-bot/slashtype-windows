@@ -91,6 +91,10 @@ namespace Slashtype
             Is("newer", Updater.Newer("1.0.10", "1.0.9"), true); Is("not newer", Updater.Newer("1.0.9", "1.0.9"), false);
             Is("a signed update", Updater.Signed("9.9.9", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "QN+VtfYVe/igi9JVw9DbncP9lCzbehbT4QyJPeEGaYuvNG4XfOCbi2YAAF3gfRn+PEJp55pGTmGL6gTj/Zpd2bikTMdExLSqF4bCELOER+Sqo9IhbXNIiWXV9ULkKP9EybS3g3gbZUAKNxTXSUtoe2SbyRyOVwVVzdASGyNXV7pH+I/kLcVVxTzlhH1akomxdgENiXh5YYVzr0EKEXAyUQYR7NRK8QmOBG3PydgMbw7+ysh+zTHL4wyRQJL4u7gUvtGly7oQo2EBDn0FQ6oUOaW6Lb741ieAN9AwdOABoMBmhQvXsb0fAyvVvJ1ANAtW38d/C0NduXzXpShzGyG4+sGwNw6dOcaxBm6Dp5IK5Bsagynj2meYrOm9DBFBKdS2hfG1G4zbv0wJ68QBPcZ8R4P1lY2eCHWbnCPqAeDP6lyNXfY4f65pCpXuFLsCpmdpNKi62XSZJ+8JtP1QKWx0ZugmreyoLQ2WrLwH9s3cugF0cqSBDwclLl6RUAb2aw+8"), true);
             Is("another version under that signature", Updater.Signed("9.9.8", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "QN+VtfYVe/igi9JVw9DbncP9lCzbehbT4QyJPeEGaYuvNG4XfOCbi2YAAF3gfRn+PEJp55pGTmGL6gTj/Zpd2bikTMdExLSqF4bCELOER+Sqo9IhbXNIiWXV9ULkKP9EybS3g3gbZUAKNxTXSUtoe2SbyRyOVwVVzdASGyNXV7pH+I/kLcVVxTzlhH1akomxdgENiXh5YYVzr0EKEXAyUQYR7NRK8QmOBG3PydgMbw7+ysh+zTHL4wyRQJL4u7gUvtGly7oQo2EBDn0FQ6oUOaW6Lb741ieAN9AwdOABoMBmhQvXsb0fAyvVvJ1ANAtW38d/C0NduXzXpShzGyG4+sGwNw6dOcaxBm6Dp5IK5Bsagynj2meYrOm9DBFBKdS2hfG1G4zbv0wJ68QBPcZ8R4P1lY2eCHWbnCPqAeDP6lyNXfY4f65pCpXuFLsCpmdpNKi62XSZJ+8JtP1QKWx0ZugmreyoLQ2WrLwH9s3cugF0cqSBDwclLl6RUAb2aw+8"), false);
+            Is("a key answered in time", Engine.TooLate(1000, 900, 1200, 280), false);
+            Is("a key answered too late", Engine.TooLate(1000, 900, 1290, 280), true);
+            Is("the wait begins after the key before it", Engine.TooLate(1000, 1500, 1600, 280), false);
+            Is("across the day the clock turns over", Engine.TooLate(int.MaxValue - 100, int.MaxValue - 200, unchecked(int.MaxValue + 250), 280), true);
             Is("no signature", Updater.Signed("9.9.9", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", ""), false);
 
             // What the website's import reads in the same files (tests/import/expected.json, written by its own code).

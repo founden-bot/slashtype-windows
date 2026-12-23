@@ -28,7 +28,7 @@ namespace Slashtype
 
         private struct Key { public ushort Vk; public uint Scan, Flags; public bool Up => (Flags & 0x80) != 0; public bool Extended => (Flags & 1) != 0; }
         private class Job { }
-        private sealed class Expansion : Job { public Matcher.Match Match; public Key Trigger; }
+        private sealed class Expansion : Job { public Matcher.Match Match; public Key Trigger; public bool Passed; }
         private sealed class Insertion : Job { public Snippet Snippet; public IntPtr Into; }
 
         private readonly object gate = new object();
@@ -61,7 +61,8 @@ namespace Slashtype
 
         public void Start()
         {
-            new Thread(Work) { IsBackground = true, Name = "expander" }.Start();
+            // As high as the hook: it holds the gate the hook waits at, and Windows waits only so long for the hook.
+            new Thread(Work) { IsBackground = true, Name = "expander", Priority = ThreadPriority.Highest }.Start();
             new Thread(Watch) { IsBackground = true, Name = "keys", Priority = ThreadPriority.Highest }.Start();
         }
 
@@ -82,8 +83,32 @@ namespace Slashtype
 
         // ---- Reading keys ----------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// How long Windows waits for this hook's answer, less one tick of its clock: 300 ms unless the PC says otherwise
+        /// (tests/HookTimeout.cs measures it). After that the key has gone to the app whatever the hook answers, so a key
+        /// kept back then would be typed twice.
+        /// </summary>
+        private static readonly int Patience = Math.Min(Setting("LowLevelHooksTimeout", 300), 1000) - 20;
+        private int answered = Environment.TickCount;
+
+        private static int Setting(string name, int otherwise)
+        {
+            try { using (var desktop = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop")) return int.TryParse(desktop?.GetValue(name)?.ToString(), out int ms) && ms >= 50 ? ms : otherwise; }
+            catch (Exception) { return otherwise; }
+        }
+
+        /// <summary>Whether Windows has waited for this key's answer too long. It asks about one key at a time, so its wait
+        /// began when the key was pressed or when the key before it was answered, whichever came last.</summary>
+        internal static bool TooLate(int pressed, int answered, int now, int patience)
+        {
+            int waited = Math.Min(unchecked(now - pressed), Math.Max(0, unchecked(now - answered)));
+            return waited >= patience;
+        }
+
         private void Watch()
         {
+            // The first key held back must not wait for this code to be compiled.
+            lock (gate) { held.Enqueue(default); held.Dequeue(); matcher.Typed('a'); matcher.Reset(); TooLate(0, 0, 0, 1); }
             hookThread = Native.GetCurrentThreadId();
             proc = OnKey;
             var module = Native.GetModuleHandle(null);
@@ -104,6 +129,11 @@ namespace Slashtype
 
         private IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam)
         {
+            try { return Answer(code, wParam, lParam); } finally { answered = Environment.TickCount; }
+        }
+
+        private IntPtr Answer(int code, IntPtr wParam, IntPtr lParam)
+        {
             if (code == 0)
             {
                 var k = (Native.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(Native.KBDLLHOOKSTRUCT));
@@ -113,6 +143,16 @@ namespace Slashtype
                     var key = new Key { Vk = (ushort)k.vkCode, Scan = k.scanCode, Flags = k.flags };
                     lock (gate)
                     {
+                        if (TooLate(unchecked((int)k.time), answered, Environment.TickCount, Patience))
+                        {
+                            ThreadPool.QueueUserWorkItem(_ => Log.Write("this PC was too busy to keep a key back"));
+                            if (opening || holding) return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+                            // The app has the keyword's last key too: it is erased with the rest. A key that only ends a keyword stays.
+                            var passed = Read(key);
+                            if (passed.Expands && passed.Replay) matcher.Reset();
+                            else if (passed.Expands) { holding = true; jobs.Add(new Expansion { Match = passed, Trigger = key, Passed = true }); }
+                            return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+                        }
                         if (opening)
                         {
                             held.Enqueue(key);
@@ -197,7 +237,7 @@ namespace Slashtype
                 try
                 {
                     lock (gate) holding = true;
-                    if (job is Expansion e) Expand(e.Match, e.Trigger);
+                    if (job is Expansion e) Expand(e.Match, e.Trigger, e.Passed);
                     else if (job is Insertion i) InsertNow(i);
                 }
                 catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
@@ -229,12 +269,13 @@ namespace Slashtype
             }
         }
 
-        private void Expand(Matcher.Match match, Key trigger)
+        private void Expand(Matcher.Match match, Key trigger, bool passed = false)
         {
+            if (passed) { Thread.Sleep(30); match.Erase = match.Keyword.Length; } // its last key is on its way into the app
             Snippet snippet;
             lock (gate) if (!library.TryGetValue(match.Keyword, out snippet)) { matcher.Reset(); snippet = null; }
             if (snippet != null && Composing(Native.GetForegroundWindow())) { lock (gate) matcher.Reset(); snippet = null; }
-            if (snippet == null) { Send(new List<Native.INPUT> { Again(trigger) }); return; }
+            if (snippet == null) { if (!passed) Send(new List<Native.INPUT> { Again(trigger) }); return; }
             int erase = match.Erase == 0 ? 0 : new StringInfo(match.Keyword.Substring(0, match.Erase)).LengthInTextElements;
             var text = Put(snippet, erase, match.Keyword.Substring(0, match.Erase));
             char? last = text.Length > 0 ? text[text.Length - 1] : (char?)null;

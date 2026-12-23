@@ -18,7 +18,7 @@ public static class HookTimeout
     [DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
     static readonly List<string> calls = new List<string>();
-    static Proc keep; static volatile int busy; static volatile bool swallow; static Control pump;
+    static Proc keep; static volatile int slow; static volatile bool swallow; static Control pump;
 
     static IntPtr On(int code, IntPtr w, IntPtr l)
     {
@@ -26,6 +26,7 @@ public static class HookTimeout
         {
             var k = (Kbd)Marshal.PtrToStructure(l, typeof(Kbd));
             if ((k.flags & 0x80) == 0) lock (calls) calls.Add(((char)k.vk) + " asked " + (Environment.TickCount - k.time) + " ms after it was pressed");
+            if (slow > 0 && (k.flags & 0x80) == 0) Thread.Sleep(slow);
             return (IntPtr)1;
         }
         return CallNextHookEx(IntPtr.Zero, code, w, l);
@@ -43,6 +44,12 @@ public static class HookTimeout
         ui.SetApartmentState(ApartmentState.STA); ui.IsBackground = true; ui.Start(); shown.WaitOne(); Thread.Sleep(800);
         form.Invoke((Action)(() => SetForegroundWindow(form.Handle)));
         Key(0x58); Thread.Sleep(300); Console.WriteLine("the box gets keys: " + form.Invoke((Func<string>)(() => box.Text)));
+        foreach (int ms in new[] { 100, 200, 260, 280, 300, 320, 350, 500 })
+        {
+            form.Invoke((Action)(() => box.Clear())); lock (calls) calls.Clear(); swallow = true; slow = ms;
+            Key(0x41); Thread.Sleep(ms + 300); swallow = false; slow = 0;
+            Console.WriteLine("answered after " + ms + " ms: the box got '" + form.Invoke((Func<string>)(() => box.Text)) + "'");
+        }
         foreach (int ms in new[] { 100, 200, 280, 330, 400, 600, 900, 1100, 1600, 2500 })
         {
             form.Invoke((Action)(() => box.Clear())); lock (calls) calls.Clear(); swallow = true;
