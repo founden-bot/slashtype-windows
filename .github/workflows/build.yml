@@ -91,7 +91,9 @@ jobs:
       - name: Types into real apps
         shell: pwsh
         run: |
-          Stop-Process -Name msedge, Slashtype -Force -ErrorAction Ignore; Start-Sleep 1
+          # A fresh machine still shows Windows' and Edge's own first-start screens over everything.
+          foreach ($k in @(@('Windows\OOBE','DisablePrivacyExperience'), @('Edge','HideFirstRunExperience'))) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\$($k[0])" -Force | Out-Null; Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\$($k[0])" $k[1] 1 -Type DWord }
+          foreach ($i in 1..8) { Stop-Process -Name msedge, Slashtype, WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OneDrive, OneDriveSetup -Force -ErrorAction Ignore; Start-Sleep 1 }
           $p = Start-Process live\LiveTest.exe -ArgumentList "$PWD\app\Slashtype.exe","$PWD\said","${{ matrix.app }}" -PassThru -NoNewWindow
           if (-not $p.WaitForExit(300000)) { $p.Kill(); 'took too long'; exit 1 }
           exit $p.ExitCode
