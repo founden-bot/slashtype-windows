@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace Slashtype
+{
+    /// <summary>Draws the store's pictures from the app's own windows, with invented snippets (never anyone's own).</summary>
+    internal static class Pictures
+    {
+        private static ResourceDictionary look;
+        private static string folder;
+
+        public static int Make(string to)
+        {
+            folder = to; Directory.CreateDirectory(to);
+            var app = new App(); // resource addresses need an application
+            look = new ResourceDictionary { Source = new Uri("pack://application:,,,/Slashtype;component/Look.xaml") };
+            var engine = new Engine(); var library = new Library(engine);
+            library.PretendPrice("$39 once", "$24 a year");
+
+            Scene("01-type", "Type a keyword. Get the whole text.", "Works in any app: mail, chat, documents, the browser.", Before());
+            var main = new MainWindow(library, engine); Pick(main, "/meet");
+            Scene("02-library", "Everything you type often, one keyword away", "Write it once. Change it once.", App("Slashtype", main, 1180, 740));
+            var quick = new QuickSearch(library, engine); quick.Query.Text = "re"; quick.Fill();
+            Scene("03-search", "Forgot the keyword? Quick Search finds it", "Ctrl + Alt + / over any app. Enter puts it in where you were typing.", Over(quick));
+            var second = new MainWindow(library, engine); Pick(second, "/followup");
+            Scene("04-dates", "Dates, times and what you copied fill themselves in", "{date}, {time}, {clipboard}, and the cursor where you want it.", App("Slashtype", second, 1180, 740));
+            var third = new MainWindow(library, engine); third.Show(true);
+            Scene("05-library-everywhere", "One library on your PC, Mac and iPhone", "Free for 20 snippets on this PC, no account needed.", App("Slashtype", third, 1180, 740));
+            return 0;
+        }
+
+        private static void Pick(MainWindow w, string keyword) { w.List.SelectedItem = w.List.Items.Cast<Row>().First(r => r.Keyword == keyword); w.TryBox.Text = ""; }
+        private static TextBlock Text(string s, double size, FontWeight weight, string colour = "#171717", string font = "Segoe UI Variable Display, Segoe UI") =>
+            new TextBlock { Text = s, FontSize = size, FontWeight = weight, FontFamily = new FontFamily(font), Foreground = Brush(colour), TextWrapping = TextWrapping.Wrap };
+        private static Brush Brush(string c) => (Brush)new BrushConverter().ConvertFromString(c);
+
+        private static UIElement Detach(Window w) { var c = (UIElement)w.Content; w.Content = null; return c; }
+
+        private static FrameworkElement Shell(string title, UIElement content, double width, double height)
+        {
+            var bar = new DockPanel { Height = 38, Background = Brushes.White };
+            var buttons = Text("\uE921     \uE922     \uE8BB", 11, FontWeights.Normal, "#171717", "Segoe Fluent Icons, Segoe MDL2 Assets"); buttons.Margin = new Thickness(0, 0, 18, 0); buttons.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(buttons, Dock.Right); bar.Children.Add(buttons);
+            var name = Text(title, 13, FontWeights.Normal); name.Margin = new Thickness(16, 0, 0, 0); name.VerticalAlignment = VerticalAlignment.Center; bar.Children.Add(name);
+            var body = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); body.Children.Add(bar); body.Children.Add(content);
+            var clip = new Border { Child = body, Background = Brushes.White, Width = width, Height = height, Clip = new RectangleGeometry(new Rect(0, 0, width, height), 12, 12) };
+            var shadow = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Effect = new DropShadowEffect { BlurRadius = 40, ShadowDepth = 10, Opacity = 0.18, Direction = 270 } };
+            var edge = new Border { BorderBrush = Brush("#D9D9D9"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12) };
+            var all = new Grid { Width = width, Height = height }; all.Children.Add(shadow); all.Children.Add(clip); all.Children.Add(edge);
+            return all;
+        }
+        private static FrameworkElement App(string title, Window w, double width, double height) => Shell(title, Detach(w), width, height);
+
+        private static FrameworkElement Note(string title, string[] lines, string end, double width, double height)
+        {
+            var text = new StackPanel { Margin = new Thickness(34, 26, 34, 26) };
+            foreach (var l in lines) { var t = Text(l, 21, FontWeights.Normal, "#171717", "Segoe UI Variable Text, Segoe UI"); t.LineHeight = 32; t.MinHeight = 32; text.Children.Add(t); }
+            if (end != null) { var row = new StackPanel { Orientation = Orientation.Horizontal }; var key = Text(end, 21, FontWeights.SemiBold, "#171717", "Cascadia Mono, Consolas"); row.Children.Add(key); row.Children.Add(new Border { Width = 2, Height = 27, Background = Brush("#D4361C"), Margin = new Thickness(2, 0, 0, 0) }); text.Children.Add(row); }
+            return Shell(title, text, width, height);
+        }
+
+        private static FrameworkElement Before()
+        {
+            var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) }); grid.ColumnDefinitions.Add(new ColumnDefinition());
+            var left = Note("New message", new[] { "Hi Dana,", "" }, "/meet", 690, 520);
+            var right = Note("New message", new[] { "Hi Dana,", "", "Happy to meet. Here is my calendar, pick any slot that suits you:", "https://cal.example.com/sam/30min", "", "If none of them work, send me two times and I'll make one fit.", "", "Sam" }, null, 690, 520);
+            var arrow = Text("\u2192", 58, FontWeights.Normal, "#D4361C"); arrow.HorizontalAlignment = HorizontalAlignment.Center; arrow.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(arrow, 1); Grid.SetColumn(right, 2); grid.Children.Add(left); grid.Children.Add(arrow); grid.Children.Add(right);
+            return grid;
+        }
+
+        private static FrameworkElement Over(QuickSearch quick)
+        {
+            var grid = new Grid();
+            var under = Note("Reply", new[] { "Hello Priya,", "", "Thanks for the photos, that makes it clear." }, "", 1180, 700); under.Opacity = 0.75; grid.Children.Add(under);
+            var card = (FrameworkElement)Detach(quick); card.Width = 640; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Top; card.Margin = new Thickness(0, 150, 0, 0);
+            card.LayoutTransform = new ScaleTransform(1.15, 1.15); grid.Children.Add(card);
+            return grid;
+        }
+
+        private static void Scene(string name, string head, string line, FrameworkElement picture)
+        {
+            var page = new Grid { Width = 1920, Height = 1080, Background = Brush("#F4F4F4") };
+            page.Resources.MergedDictionaries.Add(look);
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(60, 62, 60, 0) };
+            var h = Text(head, 58, FontWeights.SemiBold); h.TextAlignment = TextAlignment.Center; words.Children.Add(h);
+            var l = Text(line, 27, FontWeights.Normal, "#555555"); l.TextAlignment = TextAlignment.Center; l.Margin = new Thickness(0, 12, 0, 0); words.Children.Add(l);
+            page.Children.Add(words);
+            picture.HorizontalAlignment = HorizontalAlignment.Center; picture.VerticalAlignment = VerticalAlignment.Top; picture.Margin = new Thickness(0, 262, 0, 0);
+            page.Children.Add(picture);
+            for (int i = 0; i < 3; i++)
+            {
+                page.Measure(new Size(1920, 1080)); page.Arrange(new Rect(0, 0, 1920, 1080)); page.UpdateLayout();
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            }
+            var bitmap = new RenderTargetBitmap(1920, 1080, 96, 96, PixelFormats.Pbgra32); bitmap.Render(page);
+            var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(bitmap, PixelFormats.Bgr24, null, 0)));
+            using (var file = File.Create(Path.Combine(folder, name + ".png"))) png.Save(file);
+        }
+    }
+}

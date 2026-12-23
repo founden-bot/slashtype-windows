@@ -1,0 +1,78 @@
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+
+namespace Slashtype
+{
+    /// <summary>Finds a snippet over any app and puts it in where the person was typing.</summary>
+    public partial class QuickSearch : Window
+    {
+        private readonly Library library;
+        private readonly Engine engine;
+        private IntPtr before;
+
+        internal QuickSearch(Library library, Engine engine)
+        {
+            this.library = library; this.engine = engine;
+            InitializeComponent();
+            Deactivated += (s, e) => { if (IsVisible) Leave(); };
+            PreviewKeyDown += OnKeys;
+        }
+
+        internal void Open()
+        {
+            if (IsVisible) { Leave(); return; }
+            before = Native.GetForegroundWindow();
+            Query.Text = ""; Fill();
+            var screen = System.Windows.Forms.Screen.FromHandle(before).WorkingArea;
+            Show();
+            var source = PresentationSource.FromVisual(this);
+            double scale = source?.CompositionTarget?.TransformToDevice.M11 ?? 1;
+            Left = screen.Left / scale + (screen.Width / scale - Width) / 2;
+            Top = screen.Top / scale + screen.Height / scale * 0.16;
+            Activate();
+            Native.SetForegroundWindow(new WindowInteropHelper(this).Handle);
+            Query.Focus();
+            engine.Editing = true;
+        }
+
+        private void Leave() { engine.Editing = false; Hide(); }
+
+        internal void Fill()
+        {
+            var rows = SnippetSearch.Find(Query.Text, library.All).Take(60).Select(s => new Row { Snippet = s }).ToList();
+            List.ItemsSource = rows;
+            if (rows.Count > 0) { List.SelectedIndex = 0; List.ScrollIntoView(rows[0]); }
+            Foot.Text = rows.Count > 0 ? "Enter puts it in    Ctrl+Enter copies it    Esc closes" : library.Count == 0 ? "No snippets yet. Esc closes." : "No snippet matches. Esc closes.";
+        }
+
+        private void OnQuery(object sender, TextChangedEventArgs e) => Fill();
+        private void OnClick(object sender, MouseButtonEventArgs e) => Take(false);
+
+        private void OnKeys(object sender, KeyEventArgs e)
+        {
+            int count = List.Items.Count;
+            if (e.Key == Key.Escape) { Leave(); if (before != IntPtr.Zero) Native.SetForegroundWindow(before); }
+            else if (e.Key == Key.Down && count > 0) List.SelectedIndex = (List.SelectedIndex + 1) % count;
+            else if (e.Key == Key.Up && count > 0) List.SelectedIndex = (List.SelectedIndex - 1 + count) % count;
+            else if (e.Key == Key.Enter) Take(Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+            else return;
+            if (List.SelectedItem != null) List.ScrollIntoView(List.SelectedItem);
+            e.Handled = true;
+        }
+
+        private void Take(bool copy)
+        {
+            if (!(List.SelectedItem is Row row)) return;
+            Leave();
+            if (!copy) { engine.Insert(row.Snippet, before); return; }
+            var text = Placeholders.Fill(row.Snippet.Text, DateTime.Now, Placeholders.NeedsClipboard(row.Snippet.Text) ? engine.ClipboardText() : "", System.Globalization.CultureInfo.CurrentCulture).Text;
+            try { System.Windows.Clipboard.SetDataObject(text.Replace("\r\n", "\n").Replace("\n", "\r\n"), true); library.Count1(row.Snippet, false); }
+            catch (System.Runtime.InteropServices.COMException) { Log.Write("another program held the clipboard, nothing copied"); }
+            if (before != IntPtr.Zero) Native.SetForegroundWindow(before);
+        }
+    }
+}

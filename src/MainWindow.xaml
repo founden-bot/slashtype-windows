@@ -1,0 +1,84 @@
+<Window x:Class="Slashtype.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Slashtype" Width="1000" Height="680" MinWidth="720" MinHeight="520" WindowStartupLocation="CenterScreen" Background="White"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources><ResourceDictionary Source="Look.xaml"/></Window.Resources>
+  <Grid x:Name="Root" Background="White">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="310"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+    <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="14" LastChildFill="True">
+        <DockPanel DockPanel.Dock="Top" Margin="4,2,0,12" LastChildFill="True">
+          <Button x:Name="SettingsButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Padding="10,4" FontSize="13" Content="Settings" Click="OnSettings"/>
+          <Image Source="icon-256.png" Width="24" Height="24" DockPanel.Dock="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="Slashtype" Style="{StaticResource H}" FontSize="16" Margin="9,0,0,0" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBox x:Name="Search" DockPanel.Dock="Top" Style="{StaticResource Field}" Tag="Search snippets" TextChanged="OnSearch" Margin="0,0,0,8" AutomationProperties.Name="Search snippets"/>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+          <Button x:Name="NewButton" Style="{StaticResource Main}" Content="New snippet" Click="OnNew"/>
+          <TextBlock x:Name="PlanLine" Style="{StaticResource M}" FontSize="12.5" Margin="4,10,4,0"/>
+          <Button x:Name="UpgradeButton" Style="{StaticResource Quiet}" Margin="0,8,0,0" Click="OnUpgrade" Visibility="Collapsed"/>
+        </StackPanel>
+        <Grid>
+          <TextBlock x:Name="Nothing" Style="{StaticResource M}" Margin="6,8" Visibility="Collapsed"/>
+          <ListBox x:Name="List" BorderThickness="0" Background="Transparent" ItemTemplate="{StaticResource Row}" ItemContainerStyle="{StaticResource Rows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnPick" AutomationProperties.Name="Your snippets"/>
+        </Grid>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Column="1" x:Name="EditorView" Margin="28,22,28,20">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <StackPanel><TextBlock Text="You type" Style="{StaticResource M}" Margin="2,0,0,5"/><TextBox x:Name="KeywordBox" Style="{StaticResource Field}" FontFamily="{StaticResource Mono}" Tag="/keyword" MaxLength="64" TextChanged="OnEdited" AutomationProperties.Name="Keyword"/></StackPanel>
+        <StackPanel Grid.Column="2"><TextBlock Text="Name (optional)" Style="{StaticResource M}" Margin="2,0,0,5"/><TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="What it is for" MaxLength="200" TextChanged="OnEdited" AutomationProperties.Name="Name"/></StackPanel>
+      </Grid>
+      <DockPanel Grid.Row="1" Margin="0,16,0,5">
+        <TextBlock Text="It becomes" Style="{StaticResource M}" Margin="2,0,0,0" VerticalAlignment="Center"/>
+        <StackPanel x:Name="Chips" Orientation="Horizontal" HorizontalAlignment="Right"/>
+      </DockPanel>
+      <TextBox x:Name="TextBody" Grid.Row="2" Style="{StaticResource Field}" Tag="The text Slashtype puts in its place" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="OnEdited" AutomationProperties.Name="Text"/>
+      <TextBlock x:Name="Trouble" Grid.Row="3" Style="{StaticResource M}" Foreground="{StaticResource Ink}" Margin="2,10,0,0" Visibility="Collapsed"/>
+      <DockPanel Grid.Row="4" Margin="0,12,0,0">
+        <Button x:Name="SaveButton" Style="{StaticResource Main}" Content="Save" MinWidth="92" Click="OnSave"/>
+        <Button x:Name="LimitButton" Style="{StaticResource Main}" Margin="10,0,0,0" Click="OnUpgrade" Visibility="Collapsed"/>
+        <TextBlock x:Name="Said" Style="{StaticResource M}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+        <Button x:Name="DeleteButton" Style="{StaticResource Quiet}" Content="Delete" HorizontalAlignment="Right" Click="OnDelete"/>
+      </DockPanel>
+      <Border Grid.Row="5" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,16,0,0">
+        <StackPanel>
+          <TextBlock x:Name="TryTitle" Text="Try it here, then in any app" Style="{StaticResource H}" Margin="2,0,0,8"/>
+          <TextBox x:Name="TryBox" Style="{StaticResource Field}" Height="72" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Try it here"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <ScrollViewer Grid.Column="1" x:Name="SettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="28,22,28,28" MaxWidth="620" HorizontalAlignment="Left">
+        <DockPanel Margin="0,0,0,18"><Button Style="{StaticResource Quiet}" Content="Back to snippets" DockPanel.Dock="Right" Click="OnBack"/><TextBlock Text="Settings" Style="{StaticResource H}" FontSize="20" VerticalAlignment="Center"/></DockPanel>
+
+        <TextBlock Text="Your library" Style="{StaticResource H}"/>
+        <TextBlock x:Name="AccountLine" Style="{StaticResource M}" Margin="0,4,0,10"/>
+        <StackPanel x:Name="PairingBox" Visibility="Collapsed" Margin="0,0,0,10">
+          <Border Background="{StaticResource Side}" CornerRadius="10" Padding="16" HorizontalAlignment="Left">
+            <StackPanel><TextBlock Text="Your browser is open on a page with this code" Style="{StaticResource M}"/>
+              <TextBlock x:Name="CodeText" FontFamily="{StaticResource Mono}" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,6"/>
+              <TextBlock Text="Sign in or sign up there and connect this PC. This window follows by itself." Style="{StaticResource M}"/></StackPanel>
+          </Border>
+        </StackPanel>
+        <WrapPanel x:Name="AccountButtons" Margin="0,0,0,26"/>
+
+        <TextBlock Text="Quick Search" Style="{StaticResource H}"/>
+        <TextBlock Style="{StaticResource M}" Margin="0,4,0,10" Text="Opens over any app. Type a few letters, press Enter, and the snippet goes in where you were typing."/>
+        <WrapPanel x:Name="ShortcutButtons" Margin="0,0,0,26"/>
+
+        <TextBlock Text="On this PC" Style="{StaticResource H}"/>
+        <TextBlock x:Name="StartLine" Style="{StaticResource M}" Margin="0,4,0,10"/>
+        <WrapPanel x:Name="PcButtons" Margin="0,0,0,26"/>
+
+        <TextBlock Text="What Slashtype reads" Style="{StaticResource H}"/>
+        <TextBlock Style="{StaticResource M}" Margin="0,4,0,26" Text="To notice a keyword, Slashtype looks at the keys you press and remembers the last 96 characters, in memory only. Nothing you type is stored or sent anywhere. Your snippets are kept on this PC encrypted for your Windows account."/>
+        <TextBlock x:Name="AboutLine" Style="{StaticResource M}"/>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Window>

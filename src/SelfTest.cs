@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace Slashtype
+{
+    /// <summary>The rules, checked on every build: `Slashtype.exe --self-test report.txt` (exit code 0: all right).</summary>
+    internal static class SelfTest
+    {
+        private static readonly StringBuilder report = new StringBuilder();
+        private static int passed, failed;
+        private static void Is(string what, object got, object want)
+        {
+            bool ok = Equals(got, want);
+            if (ok) passed++; else { failed++; report.AppendLine("FAILED " + what + ": got <" + got + ">, want <" + want + ">"); }
+        }
+
+        /// <summary>Types a text at a matcher and says what an app would hold: keywords become [keyword].</summary>
+        private static string Typed(string text, params string[] keywords)
+        {
+            var m = new Matcher(); m.SetKeywords(keywords);
+            var field = "";
+            foreach (var c in text)
+            {
+                if (c == '<') { m.Backspace(); if (field.Length > 0) field = field.Substring(0, field.Length - 1); continue; }
+                var match = m.Typed(c);
+                if (!match.Expands) { field += c; continue; }
+                field = field.Substring(0, field.Length - match.Erase) + "[" + match.Keyword + "]";
+                m.Expanded(']');
+                if (match.Replay) { field += c; m.Expanded(c); }
+            }
+            return field;
+        }
+
+        public static int Run(string file)
+        {
+            string[] k = { "/sig", "/mo", "/monitor", "/src", ";;", "addr" };
+            Is("expands on the last character", Typed("Hi /sig there", k), "Hi [/sig] there");
+            Is("at the start", Typed("/sig", k), "[/sig]");
+            Is("after a bracket", Typed("(/sig)", k), "([/sig])");
+            Is("after a line break", Typed("a\n/sig", k), "a\n[/sig]");
+            Is("not inside a word", Typed("a/sig", k), "a/sig");
+            Is("not inside a path", Typed("x/src ~/src http://src.com/sig", k), "x/src ~/src http://src.com/sig");
+            Is("the shorter waits for a space", Typed("/mo now", k), "[/mo] now");
+            Is("the longer wins", Typed("/monitor", k), "[/monitor]");
+            Is("the shorter with punctuation", Typed("/mo, ok", k), "[/mo], ok");
+            Is("another word is nothing", Typed("/moon ", k), "/moon ");
+            Is("a corrected keyword", Typed("/sif<g", k), "[/sig]");
+            Is("a plain word at a word start", Typed("addr", k), "[addr]");
+            Is("twice", Typed("/sig /sig", k), "[/sig] [/sig]");
+            Is("signs", Typed("ok ;;", k), "ok [;;]");
+            Is("case counts", Typed("/SIG", k), "/SIG");
+            Is("a long text before", Typed(new string('a', 300) + " /sig", k), new string('a', 300) + " [/sig]");
+
+            var now = new DateTime(2026, 12, 23, 15, 4, 5); var us = CultureInfo.GetCultureInfo("en-US"); var de = CultureInfo.GetCultureInfo("de-DE");
+            Func<string, string> fill = t => Placeholders.Fill(t, now, "copied", us).Text.Replace('\u202F', ' ');
+            Is("date", fill("{date}"), "Dec 23, 2026");
+            Is("date, German", Placeholders.Fill("{date:long}", now, "", de).Text, "23. Dezember 2026");
+            Is("time", fill("{time}"), "3:04 PM");
+            Is("datetime", fill("{datetime}"), "Dec 23, 2026, 3:04 PM");
+            Is("full date", fill("{date:full}"), "Wednesday, December 23, 2026");
+            Is("day", fill("{day}"), "Wednesday");
+            Is("day offset", fill("{day offset=-3d}"), "Sunday");
+            Is("Raycast's format", fill("{date format=\"yyyy-MM-dd\" offset=\"+1M +2d\"}"), "2027-01-25");
+            Is("Alfred's format", fill("{date +1w:dd.MM.yy}"), "30.12.26");
+            Is("quoted letters", fill("{date format=\"d 'of' MMMM\"}"), "23 of December");
+            Is("clipboard", fill("<{clipboard}>"), "<copied>");
+            Is("not a placeholder", fill("{name} {{date}} {selection} {clipboard offset=1}"), "{name} {{date}} {selection} {clipboard offset=1}");
+            Is("uuid", fill("{uuid}").Length, 36);
+            var cursor = Placeholders.Fill("Dear {cursor},\nBye", now, "", us);
+            Is("cursor text", cursor.Text, "Dear ,\nBye"); Is("cursor back", cursor.CursorBack, 5);
+            Is("emoji is one step", Placeholders.Fill("{cursor}\U0001F44D\U0001F3FD!", now, "", us).CursorBack <= 3, true);
+
+            var list = new List<Snippet> { new Snippet { Keyword = "/addr", Name = "Home address", Text = "1 Main St" }, new Snippet { Keyword = "/bank", Name = "Bank", Text = "address of the bank", Uses = 9 }, new Snippet { Keyword = "/cafe", Name = "Café", Text = "x" } };
+            Is("search, best first", string.Join(",", SnippetSearch.Find("addr", list).Select(s => s.Keyword)), "/addr,/bank");
+            Is("search without accents", SnippetSearch.Find("cafe", list).Count, 1);
+            Is("search nothing: most used first", SnippetSearch.Find("", list)[0].Keyword, "/bank");
+            Is("search two words", string.Join(",", SnippetSearch.Find("bank address", list).Select(s => s.Keyword)), "/bank");
+
+            Is("a keyword with a space", Rules.Problem("/a b", "", "x") != null, true);
+            Is("a good snippet", Rules.Problem("/ab", "", "x"), null);
+            Is("a number is typed", Engine.IsNumber("0612345678"), true);
+            Is("a price is pasted", Engine.IsNumber("12.50"), false);
+            Is("newer", Updater.Newer("1.0.10", "1.0.9"), true); Is("not newer", Updater.Newer("1.0.9", "1.0.9"), false);
+            Is("a signed update", Updater.Signed("9.9.9", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "QN+VtfYVe/igi9JVw9DbncP9lCzbehbT4QyJPeEGaYuvNG4XfOCbi2YAAF3gfRn+PEJp55pGTmGL6gTj/Zpd2bikTMdExLSqF4bCELOER+Sqo9IhbXNIiWXV9ULkKP9EybS3g3gbZUAKNxTXSUtoe2SbyRyOVwVVzdASGyNXV7pH+I/kLcVVxTzlhH1akomxdgENiXh5YYVzr0EKEXAyUQYR7NRK8QmOBG3PydgMbw7+ysh+zTHL4wyRQJL4u7gUvtGly7oQo2EBDn0FQ6oUOaW6Lb741ieAN9AwdOABoMBmhQvXsb0fAyvVvJ1ANAtW38d/C0NduXzXpShzGyG4+sGwNw6dOcaxBm6Dp5IK5Bsagynj2meYrOm9DBFBKdS2hfG1G4zbv0wJ68QBPcZ8R4P1lY2eCHWbnCPqAeDP6lyNXfY4f65pCpXuFLsCpmdpNKi62XSZJ+8JtP1QKWx0ZugmreyoLQ2WrLwH9s3cugF0cqSBDwclLl6RUAb2aw+8"), true);
+            Is("another version under that signature", Updater.Signed("9.9.8", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "QN+VtfYVe/igi9JVw9DbncP9lCzbehbT4QyJPeEGaYuvNG4XfOCbi2YAAF3gfRn+PEJp55pGTmGL6gTj/Zpd2bikTMdExLSqF4bCELOER+Sqo9IhbXNIiWXV9ULkKP9EybS3g3gbZUAKNxTXSUtoe2SbyRyOVwVVzdASGyNXV7pH+I/kLcVVxTzlhH1akomxdgENiXh5YYVzr0EKEXAyUQYR7NRK8QmOBG3PydgMbw7+ysh+zTHL4wyRQJL4u7gUvtGly7oQo2EBDn0FQ6oUOaW6Lb741ieAN9AwdOABoMBmhQvXsb0fAyvVvJ1ANAtW38d/C0NduXzXpShzGyG4+sGwNw6dOcaxBm6Dp5IK5Bsagynj2meYrOm9DBFBKdS2hfG1G4zbv0wJ68QBPcZ8R4P1lY2eCHWbnCPqAeDP6lyNXfY4f65pCpXuFLsCpmdpNKi62XSZJ+8JtP1QKWx0ZugmreyoLQ2WrLwH9s3cugF0cqSBDwclLl6RUAb2aw+8"), false);
+            Is("no signature", Updater.Signed("9.9.9", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", ""), false);
+
+            Environment.SetEnvironmentVariable("SLASHTYPE_SELFTEST", "1");
+            Store.WriteSecret("selftest.dat", new Dictionary<string, object> { ["snippets"] = new[] { list[2].ToJson() } });
+            var raw = File.ReadAllText(Path.Combine(Store.Folder, "selftest.dat"));
+            Is("stored encrypted", raw.Contains("cafe"), false);
+            Is("and read back", Snippet.From(Json.List(Store.ReadSecret("selftest.dat"), "snippets").First(), true).Name, "Café");
+            Store.Remove("selftest.dat");
+            Is("one PC, one hash", Store.MachineHash() == Store.MachineHash() && Store.MachineHash().Length == 64, true);
+            Is("Windows' name", Store.OsVersion().StartsWith("Windows"), true);
+
+            report.Insert(0, passed + " of " + (passed + failed) + " passed on " + Store.OsVersion() + Environment.NewLine);
+            File.WriteAllText(file, report.ToString());
+            return failed == 0 ? 0 : 1;
+        }
+    }
+}

@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+namespace Slashtype
+{
+    /// <summary>
+    /// Watches for a keyword and replaces it with the snippet's text, in any app.
+    ///
+    /// A low-level keyboard hook, on a thread of its own that does nothing else, reads each key as the app in front will
+    /// (that app's keyboard layout) and hands it to the Matcher, which remembers at most the last 96 characters, in
+    /// memory only. When a keyword is complete its last key never reaches the app; the keys pressed while the text goes
+    /// in are held back and typed after it, in order.
+    ///
+    /// The text is pasted, so no autocorrect, bracket-closing or auto-indent of the app changes it and a line break never
+    /// sends a chat message. It is typed key by key instead where a paste cannot work: a plain number, a window that
+    /// controls another computer (that computer has its own clipboard), and when the clipboard cannot be used.
+    /// </summary>
+    internal sealed class Engine
+    {
+        /// <summary>On every key this app sends, so the hook never reads its own typing.</summary>
+        private static readonly IntPtr Own = new IntPtr(0x51A57);
+
+        private struct Key { public ushort Vk; public uint Scan, Flags; public bool Up => (Flags & 0x80) != 0; public bool Extended => (Flags & 1) != 0; }
+        private abstract class Job { }
+        private sealed class Expansion : Job { public Matcher.Match Match; public Key Trigger; }
+        private sealed class Insertion : Job { public Snippet Snippet; public IntPtr Into; }
+
+        private readonly object gate = new object();
+        private readonly Matcher matcher = new Matcher();
+        private Dictionary<string, Snippet> library = new Dictionary<string, Snippet>(StringComparer.Ordinal);
+        private readonly Queue<Key> held = new Queue<Key>();
+        private bool holding;
+        private IntPtr window;
+        private char dead;
+        private readonly BlockingCollection<Job> jobs = new BlockingCollection<Job>();
+        private readonly ClipboardLender clipboard = new ClipboardLender();
+        private Native.HookProc proc;
+        private IntPtr hook;
+        private uint hookThread;
+
+        /// <summary>Set while the person writes a keyword or a snippet in Slashtype's own editor.</summary>
+        public volatile bool Editing;
+        public volatile bool Paused;
+        /// <summary>A snippet went in: which one, and whether its keyword was typed (on a background thread).</summary>
+        public event Action<Snippet, bool> Used;
+        /// <summary>When a key was last pressed, for the sync's pace.</summary>
+        public int LastKey = Environment.TickCount;
+
+        public void SetLibrary(IEnumerable<Snippet> snippets)
+        {
+            var next = new Dictionary<string, Snippet>(StringComparer.Ordinal);
+            foreach (var s in snippets) if (!next.ContainsKey(s.Keyword)) next[s.Keyword] = s;
+            lock (gate) { library = next; matcher.SetKeywords(next.Keys); }
+        }
+
+        public void Start()
+        {
+            new Thread(Work) { IsBackground = true, Name = "expander" }.Start();
+            new Thread(Watch) { IsBackground = true, Name = "keys", Priority = ThreadPriority.Highest }.Start();
+        }
+
+        public void Stop()
+        {
+            if (hookThread != 0) Native.PostThreadMessage(hookThread, 0x12, IntPtr.Zero, IntPtr.Zero);
+            clipboard.GiveBackNow();
+        }
+
+        public void Insert(Snippet snippet, IntPtr into) => jobs.Add(new Insertion { Snippet = snippet, Into = into });
+        public string ClipboardText() => clipboard.Text();
+
+        // ---- Reading keys ----------------------------------------------------------------------------------------
+
+        private void Watch()
+        {
+            hookThread = Native.GetCurrentThreadId();
+            proc = OnKey;
+            var module = Native.GetModuleHandle(null);
+            hook = Native.SetWindowsHookEx(Native.WH_KEYBOARD_LL, proc, module, 0);
+            Log.Write(hook != IntPtr.Zero ? "watching keys" : "keys cannot be watched: " + Marshal.GetLastWin32Error());
+            // Windows drops a hook that once answered too slowly (a PC under load, waking up) and never says so.
+            Native.SetTimer(IntPtr.Zero, IntPtr.Zero, 60_000, IntPtr.Zero);
+            while (Native.GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+            {
+                if (msg.message != Native.WM_TIMER) continue;
+                var fresh = Native.SetWindowsHookEx(Native.WH_KEYBOARD_LL, proc, module, 0);
+                if (fresh == IntPtr.Zero) continue;
+                Native.UnhookWindowsHookEx(hook);
+                hook = fresh;
+            }
+            Native.UnhookWindowsHookEx(hook);
+        }
+
+        private IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam)
+        {
+            if (code == 0)
+            {
+                var k = (Native.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(Native.KBDLLHOOKSTRUCT));
+                if (k.dwExtraInfo != Own)
+                {
+                    LastKey = Environment.TickCount;
+                    var key = new Key { Vk = (ushort)k.vkCode, Scan = k.scanCode, Flags = k.flags };
+                    lock (gate)
+                    {
+                        if (holding) { held.Enqueue(key); return (IntPtr)1; }
+                        var match = Read(key);
+                        if (match.Expands) { holding = true; jobs.Add(new Expansion { Match = match, Trigger = key }); return (IntPtr)1; }
+                    }
+                }
+            }
+            return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+        }
+
+        /// <summary>One key, as the app in front is about to get it. Under the gate.</summary>
+        private Matcher.Match Read(Key key)
+        {
+            var none = default(Matcher.Match);
+            ushort vk = key.Vk;
+            if (key.Up || (vk >= Native.VK_SHIFT && vk <= Native.VK_CAPITAL) || (vk >= Native.VK_LSHIFT && vk <= Native.VK_RMENU) || vk == Native.VK_NUMLOCK || vk == Native.VK_SCROLL) return none;
+            var front = Native.GetForegroundWindow();
+            bool clicked = ((Native.GetAsyncKeyState(1) | Native.GetAsyncKeyState(2) | Native.GetAsyncKeyState(4)) & 1) != 0;
+            if (Paused || Editing || front != window || clicked) { window = front; matcher.Reset(); dead = '\0'; if (Paused || Editing) return none; }
+            bool ctrl = Native.Down(Native.VK_CONTROL), alt = Native.Down(Native.VK_MENU);
+            if (vk == Native.VK_LWIN || vk == Native.VK_RWIN || Native.Down(Native.VK_LWIN) || Native.Down(Native.VK_RWIN) || ctrl != alt) { matcher.Reset(); dead = '\0'; return none; }
+            if (vk == Native.VK_BACK) { if (dead != '\0') dead = '\0'; else matcher.Backspace(); return none; }
+            if ((vk >= Native.VK_PRIOR && vk <= Native.VK_DOWN) || vk == Native.VK_DELETE || vk == Native.VK_INSERT || vk == Native.VK_ESCAPE || (vk >= Native.VK_F1 && vk <= Native.VK_F24)) { matcher.Reset(); dead = '\0'; return none; }
+
+            string text;
+            if (vk == Native.VK_PACKET) text = ((char)key.Scan).ToString();
+            else
+            {
+                text = Translate(key, ctrl, alt, front, out bool isDead);
+                if (isDead) { dead = text.Length > 0 ? text[0] : '\0'; return none; }
+                if (text.Length == 0) { if (ctrl) matcher.Reset(); return none; }
+                if (dead != '\0') { text = Combine(dead, text); dead = '\0'; }
+            }
+            var match = none;
+            foreach (var c in text) { match = matcher.Typed(c == '\r' ? '\n' : c); if (match.Expands) break; }
+            return match;
+        }
+
+        private static readonly byte[] state = new byte[256];
+        private static string Translate(Key key, bool ctrl, bool alt, IntPtr front, out bool isDead)
+        {
+            Array.Clear(state, 0, state.Length);
+            if (Native.Down(Native.VK_SHIFT)) state[Native.VK_SHIFT] = 0x80;
+            if (ctrl) state[Native.VK_CONTROL] = 0x80;
+            if (alt) state[Native.VK_MENU] = 0x80;
+            if ((Native.GetKeyState(Native.VK_CAPITAL) & 1) != 0) state[Native.VK_CAPITAL] = 1;
+            if ((Native.GetKeyState(Native.VK_NUMLOCK) & 1) != 0) state[Native.VK_NUMLOCK] = 1;
+            var buffer = new StringBuilder(8);
+            uint thread = Native.GetWindowThreadProcessId(front, out _);
+            // 4: leave the keyboard's own accent state alone, it belongs to the app.
+            int n = Native.ToUnicodeEx(key.Vk, key.Scan, state, buffer, 8, 4, Native.GetKeyboardLayout(thread));
+            isDead = n < 0;
+            if (n == 0) return "";
+            var text = buffer.ToString();
+            return text.Length > Math.Abs(n) ? text.Substring(0, Math.Abs(n)) : text;
+        }
+
+        /// <summary>An accent key and the letter after it, as Windows joins them (´ then e: é).</summary>
+        private static string Combine(char accent, string next)
+        {
+            const string spacing = "`´^~¨'\"°¸ˇ˘˙˛˝", combining = "\u0300\u0301\u0302\u0303\u0308\u0301\u0308\u030A\u0327\u030C\u0306\u0307\u0328\u030B";
+            int i = spacing.IndexOf(accent);
+            if (next == " ") return accent.ToString();
+            if (i < 0) return next;
+            var joined = (next + combining[i]).Normalize(NormalizationForm.FormC);
+            return joined.Length == 1 ? joined : accent + next;
+        }
+
+        // ---- Putting the text in -----------------------------------------------------------------------------------
+
+        private void Work()
+        {
+            foreach (var job in jobs.GetConsumingEnumerable())
+            {
+                try
+                {
+                    lock (gate) holding = true;
+                    if (job is Expansion e) Expand(e.Match, e.Trigger);
+                    else if (job is Insertion i) InsertNow(i);
+                }
+                catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
+                Drain();
+            }
+        }
+
+        /// <summary>Types the keys pressed meanwhile, in order; one of them may complete the next keyword.</summary>
+        private void Drain()
+        {
+            while (true)
+            {
+                Key key; Matcher.Match match;
+                lock (gate)
+                {
+                    if (held.Count == 0) { holding = false; return; }
+                    key = held.Dequeue();
+                    match = Read(key);
+                }
+                if (!match.Expands) { Send(new List<Native.INPUT> { Again(key) }); continue; }
+                try { Expand(match, key); } catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
+            }
+        }
+
+        private void Expand(Matcher.Match match, Key trigger)
+        {
+            Snippet snippet;
+            lock (gate) if (!library.TryGetValue(match.Keyword, out snippet)) { matcher.Reset(); snippet = null; }
+            if (snippet != null && Composing(Native.GetForegroundWindow())) { lock (gate) matcher.Reset(); snippet = null; }
+            if (snippet == null) { Send(new List<Native.INPUT> { Again(trigger) }); return; }
+            int erase = match.Erase == 0 ? 0 : new StringInfo(match.Keyword.Substring(0, match.Erase)).LengthInTextElements;
+            var text = Put(snippet, erase);
+            char? last = text.Length > 0 ? text[text.Length - 1] : (char?)null;
+            lock (gate) matcher.Expanded(last);
+            if (match.Replay)
+            {
+                Send(new List<Native.INPUT> { Again(trigger) });
+                lock (gate) matcher.Expanded(' ');
+            }
+            Used?.Invoke(snippet, true);
+        }
+
+        /// <summary>A Japanese, Chinese or Korean input method is composing: its letters are not in the app yet.</summary>
+        private static bool Composing(IntPtr front)
+        {
+            var ime = Native.ImmGetDefaultIMEWnd(front);
+            if (ime == IntPtr.Zero) return false;
+            Native.SendMessageTimeout(ime, 0x283, (IntPtr)5, IntPtr.Zero, 2, 80, out var open);
+            if (open == IntPtr.Zero) return false;
+            Native.SendMessageTimeout(ime, 0x283, (IntPtr)1, IntPtr.Zero, 2, 80, out var mode);
+            return (mode.ToInt64() & 1) != 0;
+        }
+
+        private void InsertNow(Insertion job)
+        {
+            if (job.Into != IntPtr.Zero && Native.IsWindow(job.Into))
+            {
+                Native.SetForegroundWindow(job.Into);
+                for (int i = 0; i < 40 && Native.GetForegroundWindow() != job.Into; i++) Thread.Sleep(10);
+                Thread.Sleep(40); // the app puts its text cursor back
+            }
+            Put(job.Snippet, 0);
+            lock (gate) matcher.Reset();
+            Used?.Invoke(job.Snippet, false);
+        }
+
+        private string Put(Snippet snippet, int erase)
+        {
+            var copied = Placeholders.NeedsClipboard(snippet.Text) ? clipboard.Text() : "";
+            var filled = Placeholders.Fill(snippet.Text.Replace("\r\n", "\n"), DateTime.Now, copied, CultureInfo.CurrentCulture);
+            var text = filled.Text;
+            var front = Native.GetForegroundWindow();
+            var app = Native.ProcessName(front);
+            var modifiers = HeldModifiers();
+            var start = new List<Native.INPUT>();
+            foreach (var m in modifiers) start.Add(Press(m, true));
+            for (int i = 0; i < erase; i++) { start.Add(Press(Native.VK_BACK, false)); start.Add(Press(Native.VK_BACK, true)); }
+
+            bool remote = Remote.Contains(app);
+            if (remote || IsNumber(text) || !clipboard.Lend(text.Replace("\n", "\r\n")))
+            {
+                var layout = Native.GetKeyboardLayout(Native.GetWindowThreadProcessId(front, out _));
+                foreach (var c in text) Type(start, c, remote ? layout : IntPtr.Zero);
+                Send(start);
+            }
+            else
+            {
+                bool insertKey = ShiftInsert.Contains(app);
+                ushort with = insertKey ? Native.VK_SHIFT : Native.VK_CONTROL, key = insertKey ? Native.VK_INSERT : Native.VK_V;
+                start.Add(Press(with, false)); start.Add(Press(key, false)); start.Add(Press(key, true)); start.Add(Press(with, true));
+                bool early = clipboard.Read; // something read it before the paste was even asked for: that was not the paste
+                Send(start);
+                bool taken = clipboard.WaitTaken(4000);
+                if (early) Thread.Sleep(400); else if (taken) Thread.Sleep(25);
+                else Log.Write("the app has not read the snippet after 4 s");
+                clipboard.GiveBackIn(early ? 3000 : taken ? 400 : 10_000);
+            }
+            var end = new List<Native.INPUT>();
+            for (int i = 0; i < filled.CursorBack; i++) { end.Add(Press(Native.VK_LEFT, false)); end.Add(Press(Native.VK_LEFT, true)); }
+            foreach (var m in modifiers) end.Add(Press(m, false)); // still held: its release is among the keys that waited
+            if (end.Count > 0) Send(end);
+            return text;
+        }
+
+        internal static bool IsNumber(string text) => text.Length > 0 && text.Length <= 40 && text.All(c => c >= '0' && c <= '9');
+
+        /// <summary>Terminals that paste with Shift+Insert, where Ctrl+V is a character of its own.</summary>
+        private static readonly HashSet<string> ShiftInsert = new HashSet<string> { "mintty", "putty", "kitty", "alacritty", "wezterm-gui", "gitbash" };
+        /// <summary>Windows onto another computer, which pastes its own clipboard.</summary>
+        private static readonly HashSet<string> Remote = new HashSet<string> { "mstsc", "msrdc", "msrdcw", "windowsapp", "teamviewer", "anydesk", "parsecd", "vmconnect", "vmware", "vmware-view", "virtualboxvm", "vncviewer", "tvnviewer", "rustdesk", "jumpdesktop", "splashtop", "strwinclt", "wfica32", "cdviewer", "nxplayer.bin", "moonlight" };
+
+        private static List<ushort> HeldModifiers()
+        {
+            var list = new List<ushort>();
+            foreach (var vk in new[] { Native.VK_LSHIFT, Native.VK_RSHIFT, Native.VK_LCONTROL, Native.VK_RMENU, Native.VK_LMENU, Native.VK_RCONTROL }) if (Native.Down(vk)) list.Add(vk);
+            return list;
+        }
+
+        private static readonly HashSet<ushort> ExtendedKeys = new HashSet<ushort> { Native.VK_LEFT, Native.VK_INSERT, Native.VK_DELETE, Native.VK_RCONTROL, Native.VK_RMENU, 38, 39, 40, 33, 34, 35, 36 };
+
+        private static Native.INPUT Press(ushort vk, bool up) => Input(vk, (ushort)Native.MapVirtualKeyEx(vk, 0, IntPtr.Zero),
+            (up ? Native.KEYEVENTF_KEYUP : 0) | (ExtendedKeys.Contains(vk) ? Native.KEYEVENTF_EXTENDEDKEY : 0));
+
+        private static Native.INPUT Again(Key key) => key.Vk == Native.VK_PACKET
+            ? Input(0, (ushort)key.Scan, Native.KEYEVENTF_UNICODE | (key.Up ? Native.KEYEVENTF_KEYUP : 0))
+            : Input(key.Vk, (ushort)key.Scan, (key.Up ? Native.KEYEVENTF_KEYUP : 0) | (key.Extended ? Native.KEYEVENTF_EXTENDEDKEY : 0));
+
+        private static Native.INPUT Input(ushort vk, ushort scan, uint flags) =>
+            new Native.INPUT { type = 1, u = new Native.INPUTUNION { ki = new Native.KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = flags, dwExtraInfo = Own } } };
+
+        private static void Type(List<Native.INPUT> to, char c, IntPtr layout)
+        {
+            if (c == '\n' || c == '\t') { ushort k = c == '\n' ? Native.VK_RETURN : Native.VK_TAB; to.Add(Press(k, false)); to.Add(Press(k, true)); return; }
+            if (layout != IntPtr.Zero)
+            {
+                short scan = Native.VkKeyScanEx(c, layout);
+                int shifts = (scan >> 8) & 0xFF;
+                if (scan != -1 && (shifts & ~7) == 0)
+                {
+                    ushort vk = (ushort)(scan & 0xFF);
+                    var with = new List<ushort>();
+                    if ((shifts & 1) != 0) with.Add(Native.VK_LSHIFT);
+                    if ((shifts & 2) != 0) with.Add(Native.VK_LCONTROL);
+                    if ((shifts & 4) != 0) with.Add(Native.VK_RMENU);
+                    foreach (var w in with) to.Add(Press(w, false));
+                    to.Add(Press(vk, false)); to.Add(Press(vk, true));
+                    with.Reverse();
+                    foreach (var w in with) to.Add(Press(w, true));
+                    return;
+                }
+            }
+            to.Add(Input(0, c, Native.KEYEVENTF_UNICODE)); to.Add(Input(0, c, Native.KEYEVENTF_UNICODE | Native.KEYEVENTF_KEYUP));
+        }
+
+        private static void Send(List<Native.INPUT> keys)
+        {
+            for (int i = 0; i < keys.Count; i += 400)
+            {
+                var part = keys.GetRange(i, Math.Min(400, keys.Count - i)).ToArray();
+                uint sent = Native.SendInput((uint)part.Length, part, Marshal.SizeOf(typeof(Native.INPUT)));
+                if (sent != part.Length) { Log.Write("Windows took " + sent + " of " + part.Length + " keys"); return; }
+                if (keys.Count > 400) Thread.Sleep(5);
+            }
+        }
+    }
+}

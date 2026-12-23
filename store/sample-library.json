@@ -1,0 +1,74 @@
+{
+ "snippets": [
+  {
+   "id": "00000000-0000-4000-8000-000000000000",
+   "keyword": "/meet",
+   "name": "Meeting link",
+   "text": "Happy to meet. Here is my calendar, pick any slot that suits you:\nhttps://cal.example.com/sam/30min\n\nIf none of them work, send me two times and I'll make one fit.\n\nSam",
+   "uses": 48
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "keyword": "/addr",
+   "name": "Office address",
+   "text": "Northwind Studio\n18 Harbour Lane\nPortland, ME 04101",
+   "uses": 31
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000002",
+   "keyword": "/followup",
+   "name": "Follow-up after a call",
+   "text": "Hi {clipboard},\n\nGood to talk today, {date}. As agreed, I'll send the plan by {date offset=\"+3d\"}.\n\n{cursor}\n\nBest,\nSam",
+   "uses": 22
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000003",
+   "keyword": "/refund",
+   "name": "Refund done",
+   "text": "Your refund went out today. Banks usually show it within 5 to 10 days. Anything else I can do?",
+   "uses": 19
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000004",
+   "keyword": "/reset",
+   "name": "Password reset steps",
+   "text": "1. Open the sign-in page\n2. Choose \"Forgot password\"\n3. Use the link in the mail within an hour",
+   "uses": 14
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000005",
+   "keyword": "/thanks",
+   "name": "Quick thank-you",
+   "text": "Thank you for your message. I'll get back to you today.",
+   "uses": 37
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000006",
+   "keyword": "/today",
+   "name": "Today's date",
+   "text": "{date}",
+   "uses": 52
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000007",
+   "keyword": "/sig",
+   "name": "Signature",
+   "text": "Kind regards,\nSam Rivera\nNorthwind Studio",
+   "uses": 41
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000008",
+   "keyword": "/bug",
+   "name": "Bug report",
+   "text": "What happened:\nWhat I expected:\nSteps to see it again:\n1. ",
+   "uses": 9
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000009",
+   "keyword": "/ship",
+   "name": "Shipping delay",
+   "text": "Your order left our warehouse a day later than planned. The new arrival date is {date offset=\"+2d\"}.",
+   "uses": 7
+  }
+ ]
+}

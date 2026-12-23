@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- .NET Framework 4.8 is part of every Windows 10 (2019 on) and Windows 11, so the app is a few hundred KB, needs no
+       runtime to download, and one build runs on x64 and Arm64. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Slashtype</AssemblyName>
+    <RootNamespace>Slashtype</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>O-mega Enterprise, Inc.</Company>
+    <Product>Slashtype</Product>
+    <AssemblyTitle>Slashtype</AssemblyTitle>
+    <Copyright>O-mega Enterprise, Inc.</Copyright>
+    <ApplicationIcon>..\assets\slashtype.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Resource Include="..\assets\slashtype.ico" Link="slashtype.ico" />
+    <Resource Include="..\assets\icon-256.png" Link="icon-256.png" />
+  </ItemGroup>
+</Project>

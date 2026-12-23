@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Automation;
+using System.Windows.Forms;
+
+/// <summary>
+/// Types real keys into real apps on a real Windows desktop, with Slashtype running, and reads back what each app holds.
+/// LiveTest.exe &lt;Slashtype.exe or "store"&gt; &lt;folder for the report&gt;. The snippets are invented.
+/// </summary>
+internal static class LiveTest
+{
+    [StructLayout(LayoutKind.Sequential)] struct KEY { public ushort vk, scan; public uint flags, time; public IntPtr extra; }
+    [StructLayout(LayoutKind.Sequential)] struct MOUSE { public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+    [StructLayout(LayoutKind.Explicit)] struct U { [FieldOffset(0)] public MOUSE m; [FieldOffset(0)] public KEY k; }
+    [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public U u; }
+    [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] i, int size);
+    [DllImport("user32.dll")] static extern short VkKeyScan(char c);
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int max);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+
+    static readonly StringBuilder report = new StringBuilder();
+    static int bad;
+    static string folder;
+    static void Say(string s) { Console.WriteLine(s); report.AppendLine(s); }
+
+    static INPUT K(ushort vk, bool up) => new INPUT { type = 1, u = new U { k = new KEY { vk = vk, scan = (ushort)MapVirtualKey(vk, 0), flags = up ? 2u : 0u } } };
+    static void Press(ushort vk, int gap) { SendInput(1, new[] { K(vk, false) }, Marshal.SizeOf(typeof(INPUT))); if (gap > 0) Thread.Sleep(gap / 3); SendInput(1, new[] { K(vk, true) }, Marshal.SizeOf(typeof(INPUT))); if (gap > 0) Thread.Sleep(gap); }
+    static void Hold(ushort vk, bool down) => SendInput(1, new[] { K(vk, !down) }, Marshal.SizeOf(typeof(INPUT)));
+    static void Type(string text, int gap)
+    {
+        foreach (var c in text)
+        {
+            if (c == '\n') { Press(13, gap); continue; }
+            short s = VkKeyScan(c); bool shift = (s & 0x100) != 0;
+            if (shift) Hold(16, true);
+            Press((ushort)(s & 0xFF), gap);
+            if (shift) Hold(16, false);
+        }
+    }
+    static void Chord(ushort[] with, ushort key) { foreach (var w in with) Hold(w, true); Thread.Sleep(30); Press(key, 10); foreach (var w in with.Reverse()) Hold(w, false); }
+
+    static string Show(string s) => (s ?? "null").Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\r", "\\n");
+    static void Check(string what, string got, string want)
+    {
+        string a = (got ?? "").Replace("\r\n", "\n").Replace("\r", "\n"), b = want.Replace("\r\n", "\n");
+        bool ok = a == b; if (!ok) bad++;
+        Say((ok ? "ok      " : "WRONG   ") + what + (ok ? "" : ": got <" + Show(a) + "> want <" + Show(b) + ">"));
+    }
+
+    static string clip;
+    static void Sta(Action a) { var t = new Thread(() => a()); t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(); }
+    static void Copy(string s) => Sta(() => Clipboard.SetDataObject(s, true, 10, 50));
+    static string Pasteboard() { Sta(() => { try { clip = Clipboard.GetText(); } catch (Exception e) { clip = e.GetType().Name; } }); return clip; }
+
+    /// <summary>An app the test can clear and read.</summary>
+    sealed class Target { public string Name; public Action Clear; public Func<string> Read; public IntPtr Window; public bool Multiline = true; }
+
+    const string Sig = "Kind regards,\nSam Rivera", Long = "It's \"done\": teh npm i -D (a[0]) omw -- 50% & more\n- one\n- two";
+
+    static void Run(Target t)
+    {
+        Say("== " + t.Name);
+        for (int i = 0; i < 25 && GetForegroundWindow() != t.Window; i++) { SetForegroundWindow(t.Window); Thread.Sleep(80); }
+        void Case(string what, string keys, string want, int gap)
+        {
+            t.Clear(); Thread.Sleep(120);
+            Type(keys, gap);
+            string got = null; var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < 5000) { Thread.Sleep(80); got = t.Read(); if ((got ?? "").Replace("\r\n", "\n").Replace("\r", "\n") == want) break; }
+            Check(what + (gap == 0 ? " (burst)" : ""), got, want);
+        }
+        Copy("the person's own copy");
+        foreach (var gap in new[] { 35, 0 })
+        {
+            Case("one line, words after it", "Call /thanks now please", "Call Thank you, talk soon. now please", gap);
+            Case("two in a row", "/thanks /thanks!", "Thank you, talk soon. Thank you, talk soon.!", gap);
+            Case("a number", "call /phone today", "call 0201234567 today", gap);
+            Case("shorter keyword and a space", "see /mo ok", "see month ok", gap);
+            Case("longer keyword", "see /monitor ok", "see the monitor ok", gap);
+            Case("ends with Shift held", "Hey /A? yes", "Hey Any questions yes", gap);
+            Case("not in a word", "a/thanks", "a/thanks", gap);
+            if (t.Multiline) Case("two lines", "Bye /sig end", "Bye " + Sig + " end", gap);
+            if (t.Multiline) Case("autocorrect bait", "x /long y", "x " + Long + " y", gap);
+        }
+        Case("the cursor goes back", "/dear Dana", "Dear Dana, thank you.", 35);
+        Case("what was copied", "saw /clip ok", "saw <the person's own copy> ok", 35);
+        Thread.Sleep(900);
+        Check("the clipboard came back", Pasteboard(), "the person's own copy");
+        // Quick Search over this app
+        t.Clear(); Type("Say ", 30);
+        Chord(new ushort[] { 17, 18 }, 0xBF); Thread.Sleep(900);
+        Shot(t.Name.Split(' ')[0] + "-search");
+        Type("talk soon", 30); Thread.Sleep(200); Press(13, 30); Thread.Sleep(900);
+        Check("Quick Search puts it in", t.Read(), "Say Thank you, talk soon.");
+        Shot(t.Name.Split(' ')[0]);
+    }
+
+    static void Shot(string name)
+    {
+        try
+        {
+            var b = Screen.PrimaryScreen.Bounds;
+            using (var bmp = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); bmp.Save(Path.Combine(folder, "shot-" + name + ".png")); }
+        }
+        catch (Exception e) { Say("no picture of " + name + ": " + e.GetType().Name); }
+    }
+
+    static AutomationElement Find(IntPtr window, params ControlType[] types)
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            var root = AutomationElement.FromHandle(window);
+            foreach (var type in types) { var e = root.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, type)); if (e != null) return e; }
+            Thread.Sleep(250);
+        }
+        return null;
+    }
+    static string TextOf(AutomationElement e)
+    {
+        if (e.TryGetCurrentPattern(TextPattern.Pattern, out var t)) return ((TextPattern)t).DocumentRange.GetText(-1);
+        if (e.TryGetCurrentPattern(ValuePattern.Pattern, out var v)) return ((ValuePattern)v).Current.Value;
+        return null;
+    }
+    static void SelectAllDelete() { Chord(new ushort[] { 17 }, 0x41); Thread.Sleep(60); Press(46, 20); }
+
+    static Target OwnForm(bool slow)
+    {
+        TextBox box = null; Form form = null; var ready = new ManualResetEvent(false);
+        var t = new Thread(() =>
+        {
+            form = new Form { Text = slow ? "Slow app" : "Plain app", Width = 700, Height = 300, StartPosition = FormStartPosition.CenterScreen, TopMost = false };
+            box = new TextBox { Multiline = true, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 14), AcceptsReturn = true };
+            if (slow) box.KeyDown += (s, e) => { if (e.KeyCode == Keys.ControlKey) Thread.Sleep(1200); };
+            form.Controls.Add(box); form.Shown += (s, e) => { form.Activate(); ready.Set(); };
+            Application.Run(form);
+        });
+        t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); ready.WaitOne(8000);
+        var handle = (IntPtr)form.Invoke(new Func<IntPtr>(() => form.Handle));
+        return new Target { Name = slow ? "slow app (1.2 s behind on every paste)" : "plain text box", Window = handle, Clear = () => form.Invoke(new Action(() => { box.Clear(); box.Focus(); })), Read = () => (string)form.Invoke(new Func<string>(() => box.Text)) };
+    }
+
+    static Target Notepad()
+    {
+        var file = Path.Combine(folder, "note.txt"); File.WriteAllText(file, "");
+        var before = new HashSet<int>(Process.GetProcessesByName("notepad").Select(p => p.Id));
+        Process.Start(new ProcessStartInfo("notepad.exe", "\"" + file + "\"") { UseShellExecute = true });
+        IntPtr window = IntPtr.Zero;
+        for (int i = 0; i < 60 && window == IntPtr.Zero; i++) { Thread.Sleep(250); foreach (var p in Process.GetProcessesByName("notepad")) if (p.MainWindowHandle != IntPtr.Zero) window = p.MainWindowHandle; }
+        if (window == IntPtr.Zero) return null;
+        SetForegroundWindow(window); Thread.Sleep(1200);
+        var edit = Find(window, ControlType.Document, ControlType.Edit);
+        if (edit == null) return null;
+        edit.SetFocus();
+        return new Target { Name = "Notepad", Window = window, Clear = SelectAllDelete, Read = () => TextOf(edit) };
+    }
+
+    /// <summary>A page in Edge that says in its title what its field holds.</summary>
+    static Target Edge(bool rich)
+    {
+        var exe = new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Microsoft\Edge\Application\msedge.exe" }.FirstOrDefault(File.Exists);
+        if (exe == null) return null;
+        var page = Path.Combine(folder, rich ? "rich.html" : "area.html");
+        var field = rich ? "<div id=f contenteditable style='white-space:pre-wrap;min-height:200px;border:1px solid'></div>" : "<textarea id=f rows=9 cols=70></textarea>";
+        File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;const s=()=>{document.title='['+encodeURIComponent(v())+']'};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
+        Process.Start(new ProcessStartInfo(exe, "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + Path.Combine(folder, "edge-" + rich) + "\" --app=\"file:///" + page.Replace('\\', '/') + "\"") { UseShellExecute = false });
+        IntPtr window = IntPtr.Zero;
+        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith("[")) window = front; else foreach (var p in Process.GetProcessesByName("msedge")) if (p.MainWindowTitle.StartsWith("[")) window = p.MainWindowHandle; }
+        if (window == IntPtr.Zero) return null;
+        SetForegroundWindow(window); Thread.Sleep(1500);
+        return new Target { Name = rich ? "Edge-editor (rich text)" : "Edge-textarea", Window = window, Clear = SelectAllDelete, Read = () => { Thread.Sleep(90); var s = Title(window); int a = s.IndexOf('['), b = s.IndexOf(']'); return a < 0 || b < a ? s : Uri.UnescapeDataString(s.Substring(a + 1, b - a - 1)).Replace('\u00a0', ' ').TrimEnd('\n'); } };
+    }
+    static string Title(IntPtr h) { var s = new StringBuilder(4000); GetWindowText(h, s, 4000); return s.ToString(); }
+
+    static int Main(string[] args)
+    {
+        folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
+        var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
+        string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
+        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/clip", "<{clipboard}>")) + "]}");
+        Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
+        var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
+        Thread.Sleep(4000);
+        Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
+        Shot("app");
+        foreach (var make in new Func<Target>[] { () => OwnForm(false), Notepad, () => Edge(false), () => Edge(true), () => OwnForm(true) })
+        {
+            try { var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } Run(t); }
+            catch (Exception e) { Say("== stopped: " + e.GetType().Name + " " + e.Message); bad++; }
+        }
+        Say(bad == 0 ? "ALL RIGHT" : bad + " WRONG");
+        Process.Start(new ProcessStartInfo(args[0], "--quit") { UseShellExecute = false }).WaitForExit(9000);
+        Say("quits when asked: " + app.WaitForExit(3000));
+        try { Say(File.ReadAllText(Path.Combine(home, "Slashtype.log"))); } catch (Exception) { }
+        File.WriteAllText(Path.Combine(folder, "live.txt"), report.ToString());
+        return bad == 0 ? 0 : 1;
+    }
+}

@@ -1,0 +1,99 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      identity: { description: "Package name from Partner Center", default: O-megaEnterprise.Slashtype }
+      publisher: { description: "Publisher from Partner Center", default: CN=9D8F8F30-5209-4132-BD31-37C9520ADBEB }
+      title: { description: "The name reserved in the Store", default: "Slashtype: Text Expander" }
+      live: { description: "Type into real apps too", type: boolean, default: true }
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TAG: build-${{ github.run_number }}
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    outputs: { version: "${{ steps.v.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: echo "version=$(cat VERSION)" >> $GITHUB_OUTPUT
+      - name: Build
+        run: |
+          dotnet build src/Slashtype.csproj -c Release -p:Version=${{ steps.v.outputs.version }} -o out/app --nologo -v q
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet build tests/LiveTest.csproj -c Release -o out/live --nologo -v q
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out/app | Select-Object Name, Length
+      - name: Rules
+        run: |
+          $p = Start-Process out/app/Slashtype.exe -ArgumentList '--self-test','out/rules.txt' -Wait -PassThru
+          Get-Content out/rules.txt
+          exit $p.ExitCode
+      - name: Pictures
+        shell: pwsh
+        run: |
+          $env:SLASHTYPE_HOME = "$PWD\out\picture-home"
+          Start-Process out/app/Slashtype.exe -ArgumentList '--seed','store/sample-library.json' -Wait
+          $p = Start-Process out/app/Slashtype.exe -ArgumentList '--pictures','out/pictures' -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); 'pictures took too long' }
+          Get-ChildItem out/pictures -ErrorAction Ignore | Select-Object Name, Length
+      - name: Installer
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Select-Object -Last 2 }
+          & $iscc /Q "/DAppVersion=${{ steps.v.outputs.version }}" installer/slashtype.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Store package
+        run: ./scripts/package.ps1 -Version ${{ steps.v.outputs.version }} -Identity '${{ inputs.identity }}' -Publisher '${{ inputs.publisher }}' -Title '${{ inputs.title }}'
+      - shell: bash
+        run: |
+          sed -i 's/\r$//' scripts/release.sh
+          (cd out && 7z a -bso0 kit.zip app live test.msix test.cer)
+          bash scripts/release.sh out/Slashtype-Setup-*.exe out/Slashtype-*.msix out/kit.zip out/rules.txt out/pictures/*.png
+  live:
+    needs: build
+    if: inputs.live
+    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-11-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - shell: bash
+        run: gh release download "$TAG" -p kit.zip -p 'Slashtype-Setup-*.exe' && 7z x -bso0 kit.zip
+      - name: Installs, starts, leaves
+        shell: pwsh
+        run: |
+          $setup = (Get-Item Slashtype-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/BACKGROUND=1' -Wait
+          Start-Sleep 5
+          "installed: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe), running: $((Get-Process Slashtype -ErrorAction Ignore).Count), starts with Windows: $((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Slashtype)"
+          Get-Content $env:LOCALAPPDATA\Slashtype\Slashtype.log
+          Start-Process "$env:LOCALAPPDATA\Programs\Slashtype\unins000.exe" -ArgumentList '/VERYSILENT' -Wait; Start-Sleep 3
+          "after uninstall: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe), running: $(@(Get-Process Slashtype -ErrorAction Ignore).Count), run entry: $((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Slashtype)"
+      - name: The Store package installs and starts
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Add-AppxPackage test.msix
+          $p = Get-AppxPackage *Slashtype*; $p | Format-List PackageFullName, Status
+          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Slashtype"; Start-Sleep 8
+          "running: $(@(Get-Process Slashtype -ErrorAction Ignore).Count)"
+          Get-ChildItem "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)\LocalCache\Local\Slashtype" -ErrorAction Ignore | Select-Object Name
+          Get-Content "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)\LocalCache\Local\Slashtype\Slashtype.log" -ErrorAction Ignore
+          Stop-Process -Name Slashtype -ErrorAction Ignore; Start-Sleep 1; Remove-AppxPackage $p.PackageFullName
+      - name: Types into real apps
+        shell: pwsh
+        run: |
+          $p = Start-Process live\LiveTest.exe -ArgumentList "$PWD\app\Slashtype.exe","$PWD\said" -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); 'took too long'; exit 1 }
+          exit $p.ExitCode
+      - if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob; mkdir up; for f in said/*.png said/live.txt; do cp "$f" "up/${{ matrix.os }}-$(basename "$f")"; done
+          gh release upload "$TAG" up/* --clobber
