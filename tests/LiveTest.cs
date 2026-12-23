@@ -101,7 +101,7 @@ internal static class LiveTest
                 while (!same && clock.ElapsedMilliseconds < 5000) { Thread.Sleep(80); got = t.Read(); same = (got ?? "").Replace("\r\n", "\n").Replace("\r", "\n") == want; }
                 watching = false; watch.Join();
                 if (same || over == null) break;
-                Say("        (" + what + ": once more, " + over.Trim() + " came in front)"); SetForegroundWindow(t.Window); Thread.Sleep(1500);
+                Say("        (" + what + ": once more, " + over.Trim() + " came in front)"); if (GetForegroundWindow() != t.Window) Shot("in-front"); SetForegroundWindow(t.Window); Thread.Sleep(700); if (Title(GetForegroundWindow()) == "Open") Press(27, 60); Thread.Sleep(800);
             }
             Check(what + (gap == 0 ? " (burst)" : ""), got, want);
         }
@@ -228,7 +228,7 @@ internal static class LiveTest
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");
         var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
-        foreach (var make in args.Length > 2 ? all[args[2]] : all.Values.SelectMany(a => a).ToArray())
+        foreach (var make in args.Length > 2 ? all[args[2].TrimEnd('2', '3', '4', '5')] : all.Values.SelectMany(a => a).ToArray())
         {
             try { var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } Run(t); }
             catch (Exception e) { Say("== stopped: " + e.GetType().Name + " " + e.Message); bad++; }

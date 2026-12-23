@@ -308,13 +308,15 @@ namespace Slashtype
                 if (erase > 0 || modifiers.Count > 0) Thread.Sleep(late == IntPtr.Zero ? 10 : Late);
                 bool early = clipboard.Read; // something read it before the paste was even asked for: that was not the paste
                 Send(new List<Native.INPUT> { Press(with, false), Press(key, false), Press(key, true) });
+                // Notepad on a busy PC: Ctrl stays down as long as it needs, or it meets the V without it and the next letter with it.
                 bool taken = clipboard.WaitTaken(1500);
+                for (int i = 0; i < 40 && !taken && late != IntPtr.Zero && Native.GetForegroundWindow() == front; i++) taken = clipboard.WaitTaken(100);
                 if (late != IntPtr.Zero && (early || !taken)) Thread.Sleep(60);
                 Send(new List<Native.INPUT> { Press(with, true) });
                 if (late != IntPtr.Zero) Thread.Sleep(Late); // the next letters must not meet a Ctrl it still sees as down
                 if (!taken) taken = clipboard.WaitTaken(2500);
                 if (early) Thread.Sleep(400); else if (taken) Thread.Sleep(25);
-                else Log.Write("the app has not read the snippet after 4 s");
+                else Log.Write("the app has not read the snippet in time" + (Native.GetForegroundWindow() == front ? "" : ", another window came in front"));
                 clipboard.GiveBackIn(early ? 3000 : taken ? 400 : 10_000);
             }
             var end = new List<Native.INPUT>();
