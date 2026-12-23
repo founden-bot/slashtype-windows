@@ -36,12 +36,15 @@ jobs:
           $exe = "$env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe"
           Winget version @('--version')
           Winget settings @('settings','--enable','LocalManifestFiles')
+          Winget source @('source','remove','msstore','--disable-interactivity')
           Winget validate @('validate','--manifest','m')
           # From winget's own list a checked installer counts as trusted; from a manifest on disk Windows would ask first.
           if ('${{ matrix.ask }}' -eq 'no') { $env:SEE_MASK_NOZONECHECKS = '1' }
           Winget install @('install','--manifest','m','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity')
           "installed: $(Test-Path $exe)"
+          Winget list @('list','--name','Slashtype','--accept-source-agreements','--disable-interactivity')
           Winget uninstall @('uninstall','--manifest','m','--silent','--accept-source-agreements','--disable-interactivity')
+          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'Slashtype*' | ForEach-Object { "still there: $($_.PSChildName) | $($_.DisplayName) | $($_.DisplayVersion) | $($_.Publisher)" }
           Start-Sleep 6; "left behind: $(Test-Path $exe)"; exit 0
       - if: always()
         uses: actions/upload-artifact@v4
