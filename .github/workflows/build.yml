@@ -58,13 +58,14 @@ jobs:
   live:
     needs: build
     if: inputs.live
-    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-11-arm] } }
+    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-11-arm], app: [own, slow, notepad, edge, editor] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - shell: bash
         run: gh release download "$TAG" -p kit.zip -p 'Slashtype-Setup-*.exe' && 7z x -bso0 kit.zip
       - name: Installs, starts, leaves
+        if: matrix.app == 'own'
         shell: pwsh
         run: |
           $setup = (Get-Item Slashtype-Setup-*.exe).FullName
@@ -75,6 +76,7 @@ jobs:
           Start-Process "$env:LOCALAPPDATA\Programs\Slashtype\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'; Start-Sleep 9
           "after uninstall: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe), running: $(@(Get-Process Slashtype -ErrorAction Ignore).Count), run entry: $((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Slashtype)"
       - name: The Store package installs and starts
+        if: matrix.app == 'own'
         shell: powershell
         continue-on-error: true
         run: |
@@ -89,11 +91,12 @@ jobs:
       - name: Types into real apps
         shell: pwsh
         run: |
-          $p = Start-Process live\LiveTest.exe -ArgumentList "$PWD\app\Slashtype.exe","$PWD\said" -PassThru -NoNewWindow
-          if (-not $p.WaitForExit(600000)) { $p.Kill(); 'took too long'; exit 1 }
+          Stop-Process -Name msedge, Slashtype -Force -ErrorAction Ignore; Start-Sleep 1
+          $p = Start-Process live\LiveTest.exe -ArgumentList "$PWD\app\Slashtype.exe","$PWD\said","${{ matrix.app }}" -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); 'took too long'; exit 1 }
           exit $p.ExitCode
       - if: always()
         shell: bash
         run: |
-          shopt -s nullglob; mkdir up; for f in said/*.png said/live.txt; do cp "$f" "up/${{ matrix.os }}-$(basename "$f")"; done
+          shopt -s nullglob; mkdir up; for f in said/*.png said/live.txt; do cp "$f" "up/${{ matrix.os }}-${{ matrix.app }}-$(basename "$f")"; done
           gh release upload "$TAG" up/* --clobber

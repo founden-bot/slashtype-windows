@@ -40,7 +40,7 @@ Name: "{autoprograms}\Slashtype"; Filename: "{app}\Slashtype.exe"
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Slashtype"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
-Filename: "{app}\Slashtype.exe"; Flags: nowait; Check: not InBackground
+Filename: "{app}\Slashtype.exe"; Flags: nowait; Check: (not InBackground) and (not WizardSilent)
 Filename: "{app}\Slashtype.exe"; Parameters: "--background"; Flags: nowait; Check: InBackground
 
 [UninstallRun]

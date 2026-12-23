@@ -13,6 +13,8 @@ namespace Slashtype
         private readonly Library library;
         private readonly Engine engine;
         private IntPtr before;
+        private readonly System.Windows.Threading.DispatcherTimer front = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        private int tries;
 
         internal QuickSearch(Library library, Engine engine)
         {
@@ -20,7 +22,18 @@ namespace Slashtype
             InitializeComponent();
             Deactivated += (s, e) => { if (IsVisible) Leave(); };
             PreviewKeyDown += OnKeys;
+            // An app that is just opening can keep the keyboard: ask again, and never stand there without it.
+            front.Tick += (s, e) =>
+            {
+                if (!IsVisible) { front.Stop(); return; }
+                if (HasKeyboard) { Query.Focus(); if (++tries > 4) front.Stop(); return; }
+                if (++tries > 20) { front.Stop(); Log.Write("Quick Search did not get the keyboard"); Leave(); return; }
+                Native.TakeKeyboard(new WindowInteropHelper(this).Handle);
+                Activate(); Query.Focus();
+            };
         }
+
+        private bool HasKeyboard => Native.GetForegroundWindow() == new WindowInteropHelper(this).Handle;
 
         internal void Open()
         {
@@ -34,12 +47,13 @@ namespace Slashtype
             Left = screen.Left / scale + (screen.Width / scale - Width) / 2;
             Top = screen.Top / scale + screen.Height / scale * 0.16;
             Activate();
-            Native.SetForegroundWindow(new WindowInteropHelper(this).Handle);
+            Native.TakeKeyboard(new WindowInteropHelper(this).Handle);
             Query.Focus();
             engine.Editing = true;
+            tries = 0; front.Start();
         }
 
-        private void Leave() { engine.Editing = false; Hide(); }
+        private void Leave() { front.Stop(); engine.Editing = false; Hide(); }
 
         internal void Fill()
         {

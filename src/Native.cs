@@ -82,6 +82,20 @@ namespace Slashtype
         [DllImport("imm32.dll")] public static extern IntPtr ImmGetDefaultIMEWnd(IntPtr hwnd);
         [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
 
+        [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint thread, uint to, bool attach);
+        private static readonly uint self = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+        /// <summary>Whether a window is one of Slashtype's own.</summary>
+        public static bool IsOwn(IntPtr hwnd) { GetWindowThreadProcessId(hwnd, out uint pid); return pid == self; }
+        /// <summary>Brings a window to the front with the keyboard, also when the app in front holds on to it.</summary>
+        public static void TakeKeyboard(IntPtr hwnd)
+        {
+            var front = GetForegroundWindow();
+            if (front == hwnd) return;
+            uint mine = GetCurrentThreadId(), theirs = GetWindowThreadProcessId(front, out _);
+            bool joined = theirs != 0 && theirs != mine && AttachThreadInput(mine, theirs, true);
+            SetForegroundWindow(hwnd);
+            if (joined) AttachThreadInput(mine, theirs, false);
+        }
         public static bool Down(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
         public static string ProcessName(IntPtr hwnd)

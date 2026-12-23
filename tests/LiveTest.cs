@@ -93,7 +93,7 @@ internal static class LiveTest
             if (t.Multiline) Case("two lines", "Bye /sig end", "Bye " + Sig + " end", gap);
             if (t.Multiline) Case("autocorrect bait", "x /long y", "x " + Long + " y", gap);
         }
-        Case("the cursor goes back", "/dear Dana", "Dear Dana, thank you.", 35);
+        Case("the cursor goes back", "/dearDana", "Dear Dana, thank you.", 35);
         Case("what was copied", "saw /clip ok", "saw <the person's own copy> ok", 35);
         Thread.Sleep(900);
         Check("the clipboard came back", Pasteboard(), "the person's own copy");
@@ -147,7 +147,7 @@ internal static class LiveTest
         });
         t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); ready.WaitOne(8000);
         var handle = (IntPtr)form.Invoke(new Func<IntPtr>(() => form.Handle));
-        return new Target { Name = slow ? "slow app (1.2 s behind on every paste)" : "plain text box", Window = handle, Clear = () => form.Invoke(new Action(() => { box.Clear(); box.Focus(); })), Read = () => (string)form.Invoke(new Func<string>(() => box.Text)) };
+        return new Target { Name = slow ? "slow app (1.2 s behind on every paste)" : "plain text box", Window = handle, Clear = () => { form.Invoke(new Action(() => { box.Clear(); box.Focus(); box.SelectionStart = 0; })); Press(36, 20); }, Read = () => (string)form.Invoke(new Func<string>(() => box.Text)) };
     }
 
     static Target Notepad()
@@ -170,12 +170,13 @@ internal static class LiveTest
     {
         var exe = new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Microsoft\Edge\Application\msedge.exe" }.FirstOrDefault(File.Exists);
         if (exe == null) return null;
+        var mark = rich ? "R[" : "A[";
         var page = Path.Combine(folder, rich ? "rich.html" : "area.html");
         var field = rich ? "<div id=f contenteditable style='white-space:pre-wrap;min-height:200px;border:1px solid'></div>" : "<textarea id=f rows=9 cols=70></textarea>";
-        File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;const s=()=>{document.title='['+encodeURIComponent(v())+']'};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
+        File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;const s=()=>{document.title='" + (rich ? "R" : "A") + "['+encodeURIComponent(v())+']'};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
         Process.Start(new ProcessStartInfo(exe, "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + Path.Combine(folder, "edge-" + rich) + "\" --app=\"file:///" + page.Replace('\\', '/') + "\"") { UseShellExecute = false });
         IntPtr window = IntPtr.Zero;
-        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith("[")) window = front; else foreach (var p in Process.GetProcessesByName("msedge")) if (p.MainWindowTitle.StartsWith("[")) window = p.MainWindowHandle; }
+        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith(mark)) window = front; else foreach (var p in Process.GetProcessesByName("msedge")) if (p.MainWindowTitle.StartsWith(mark)) window = p.MainWindowHandle; }
         if (window == IntPtr.Zero) return null;
         SetForegroundWindow(window); Thread.Sleep(1500);
         return new Target { Name = rich ? "Edge-editor (rich text)" : "Edge-textarea", Window = window, Clear = SelectAllDelete, Read = () => { Thread.Sleep(90); var s = Title(window); int a = s.IndexOf('['), b = s.IndexOf(']'); return a < 0 || b < a ? s : Uri.UnescapeDataString(s.Substring(a + 1, b - a - 1)).Replace('\u00a0', ' ').TrimEnd('\n'); } };
@@ -193,7 +194,8 @@ internal static class LiveTest
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");
-        foreach (var make in new Func<Target>[] { () => OwnForm(false), Notepad, () => Edge(false), () => Edge(true), () => OwnForm(true) })
+        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
+        foreach (var make in args.Length > 2 ? all[args[2]] : all.Values.SelectMany(a => a).ToArray())
         {
             try { var t = make(); if (t == null) { Say("== an app could not be opened"); bad++; continue; } Run(t); }
             catch (Exception e) { Say("== stopped: " + e.GetType().Name + " " + e.Message); bad++; }
