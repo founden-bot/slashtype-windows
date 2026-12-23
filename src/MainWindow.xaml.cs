@@ -124,7 +124,7 @@ namespace Slashtype
             }
             else
             {
-                AccountLine.Text = (library.Problem != null ? library.Problem + "\n\n" : "") + "Your snippets are on this PC only. Connect a free account to keep them online, import from another app, and use them on a Mac or iPhone too." + Prices(" Unlimited snippets on up to 5 computers, Windows or Mac: ");
+                AccountLine.Text = (library.Problem != null ? library.Problem + "\n\n" : "") + "Your snippets are on this PC only. Connect a free account to keep them online, import from another app, and use them on a Mac too." + Prices(" Unlimited snippets on up to 5 computers, Windows or Mac: ");
                 Add(AccountButtons, "Connect an account", true, () => _ = library.Connect());
                 Add(AccountButtons, UpgradeButton.Content.ToString(), false, () => _ = library.Upgrade());
             }
