@@ -83,7 +83,7 @@ namespace Slashtype
                     foreach (var k in kept) if (k.Key == Native.CF_UNICODETEXT) text = Encoding.Unicode.GetString(k.Value).Split('\0')[0];
                     return;
                 }
-                if (!Open()) return;
+                if (!Open() && !Open() && !Open()) return; // another program can have it open for a moment: up to 0.9 seconds
                 try { var h = Native.GetClipboardData(Native.CF_UNICODETEXT); if (h != IntPtr.Zero) text = Encoding.Unicode.GetString(Copy(h)).Split('\0')[0]; }
                 finally { Native.CloseClipboard(); }
             }, 1000);
