@@ -93,6 +93,19 @@ namespace Slashtype
             Is("another version under that signature", Updater.Signed("9.9.8", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "QN+VtfYVe/igi9JVw9DbncP9lCzbehbT4QyJPeEGaYuvNG4XfOCbi2YAAF3gfRn+PEJp55pGTmGL6gTj/Zpd2bikTMdExLSqF4bCELOER+Sqo9IhbXNIiWXV9ULkKP9EybS3g3gbZUAKNxTXSUtoe2SbyRyOVwVVzdASGyNXV7pH+I/kLcVVxTzlhH1akomxdgENiXh5YYVzr0EKEXAyUQYR7NRK8QmOBG3PydgMbw7+ysh+zTHL4wyRQJL4u7gUvtGly7oQo2EBDn0FQ6oUOaW6Lb741ieAN9AwdOABoMBmhQvXsb0fAyvVvJ1ANAtW38d/C0NduXzXpShzGyG4+sGwNw6dOcaxBm6Dp5IK5Bsagynj2meYrOm9DBFBKdS2hfG1G4zbv0wJ68QBPcZ8R4P1lY2eCHWbnCPqAeDP6lyNXfY4f65pCpXuFLsCpmdpNKi62XSZJ+8JtP1QKWx0ZugmreyoLQ2WrLwH9s3cugF0cqSBDwclLl6RUAb2aw+8"), false);
             Is("no signature", Updater.Signed("9.9.9", "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", ""), false);
 
+            // What the website's import reads in the same files (tests/import/expected.json, written by its own code).
+            var examples = Path.Combine(Environment.CurrentDirectory, "tests", "import");
+            if (File.Exists(Path.Combine(examples, "expected.json")))
+                foreach (var file_ in Json.Read(File.ReadAllText(Path.Combine(examples, "expected.json"))))
+                {
+                    var read = Import.Read(Path.Combine(examples, file_.Key)).Snippets; var want = ((object[])file_.Value).Cast<object[]>().ToList();
+                    Is("import " + file_.Key + ": how many", read.Count, want.Count);
+                    for (int i = 0; i < Math.Min(read.Count, want.Count); i++) Is("import " + file_.Key + " " + want[i][0], read[i].Keyword + "|" + read[i].Name + "|" + read[i].Text, want[i][0] + "|" + want[i][1] + "|" + want[i][2]);
+                }
+            Is("import: a broken file says so", Import.Parse("x.json", "{").Problem, "This file is not valid JSON.");
+            Is("import: broken YAML too", Import.Parse("x.yml", "matches: [").Problem, "This file is not valid YAML.");
+            Is("import: a plain word", Import.IsPlain("btw") && !Import.IsPlain("/btw") && !Import.IsPlain(";btw"), true);
+
             Environment.SetEnvironmentVariable("SLASHTYPE_SELFTEST", "1");
             Store.WriteSecret("selftest.dat", new Dictionary<string, object> { ["snippets"] = new[] { list[2].ToJson() } });
             var raw = File.ReadAllText(Path.Combine(Store.Folder, "selftest.dat"));

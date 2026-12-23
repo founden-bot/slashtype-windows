@@ -1,0 +1,5 @@
+abbreviation,snippet,label
+;addr,"12 Mill Lane, Springfield",Home
+;dt,"%A, %e %B %Y %1I:%M %p",Date
+;due,"Due %@+1M%@+2D%d/%m/%y, now %|",Due
+;pct,"100%% of %clipboard %fill:name%",Percent

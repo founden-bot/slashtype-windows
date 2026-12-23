@@ -1,0 +1,1 @@
+{"fileFormatVersion":1,"combos":[{"name":"Old","comboText":"xsig","substitutionText":"Kind regards,\r\nSam #{date}"},{"name":"Rich","comboText":"xhtml","substitutionText":"<b>x</b>","useHtml":true}]}

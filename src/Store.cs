@@ -140,17 +140,17 @@ namespace Slashtype
     internal sealed class Settings
     {
         public string Shortcut = "ctrl-alt-slash";
-        public bool Paused, Welcomed, StartersMade, Counted;
+        public bool Paused, Welcomed, StartersMade, Counted, Offered;
         public static readonly Settings Now = Load();
         private static Settings Load()
         {
             var d = Store.Read("settings.json"); var s = new Settings();
             if (d == null) return s;
             s.Shortcut = Json.Str(d, "shortcut") ?? s.Shortcut;
-            s.Paused = Json.Bool(d, "paused"); s.Welcomed = Json.Bool(d, "welcomed"); s.StartersMade = Json.Bool(d, "starters"); s.Counted = Json.Bool(d, "counted");
+            s.Paused = Json.Bool(d, "paused"); s.Welcomed = Json.Bool(d, "welcomed"); s.StartersMade = Json.Bool(d, "starters"); s.Counted = Json.Bool(d, "counted"); s.Offered = Json.Bool(d, "offered");
             return s;
         }
-        public void Save() => Store.Write("settings.json", new Dictionary<string, object> { ["shortcut"] = Shortcut, ["paused"] = Paused, ["welcomed"] = Welcomed, ["starters"] = StartersMade, ["counted"] = Counted });
+        public void Save() => Store.Write("settings.json", new Dictionary<string, object> { ["shortcut"] = Shortcut, ["paused"] = Paused, ["welcomed"] = Welcomed, ["starters"] = StartersMade, ["counted"] = Counted, ["offered"] = Offered });
     }
 
     /// <summary>What differs between the app from the Microsoft Store and the one from the website.</summary>

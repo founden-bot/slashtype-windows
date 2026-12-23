@@ -66,6 +66,7 @@ namespace Slashtype
         public static int Main(string[] args)
         {
             if (args.Length > 1 && args[0] == "--self-test") return SelfTest.Run(args[1]);
+            if (args.Length > 2 && args[0] == "--read-snippets") return Import.Tell(args[1], args[2]);
             if (args.Length > 1 && args[0] == "--seed" && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) return Seed(args[1]);
             if (args.Length > 1 && args[0] == "--pictures" && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) return Pictures.Make(args[1]);
 
@@ -186,8 +187,10 @@ namespace Slashtype
 
         internal void OpenWindow(bool settings)
         {
-            if (window == null) window = new MainWindow(library, engine);
+            bool first = window == null;
+            if (first) window = new MainWindow(library, engine);
             window.Show();
+            if (first && !settings) window.LookAround();
             if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
             if (settings) window.Show(true);
             window.Activate();

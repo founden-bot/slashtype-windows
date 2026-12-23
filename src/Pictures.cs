@@ -34,7 +34,20 @@ namespace Slashtype
             Scene("04-dates", "Dates, times and what you copied fill themselves in", "{date}, {time}, {clipboard}, and the cursor where you want it.", App("Slashtype", second, 1040, 600));
             var third = new MainWindow(library, engine); third.Show(true);
             Scene("05-library-everywhere", "One library on your PC, Mac and iPhone", "Free for 20 snippets on this PC, no account needed.", App("Slashtype", third, 1040, 600));
+            var fourth = new MainWindow(library, engine); fourth.ShowImport(Others());
+            Scene("06-bring-over", "Coming from Beeftext or AutoHotkey?", "Slashtype finds the snippets on your PC and brings them over in one click.", App("Slashtype", fourth, 1040, 600));
             return 0;
+        }
+
+        /// <summary>Invented snippets, as if two other apps on this PC held them.</summary>
+        private static List<Haul> Others()
+        {
+            var beeftext = new Haul { App = "Beeftext" }; var keys = new Haul { App = "AutoHotkey" };
+            foreach (var (k, n, t) in new[] { ("xord", "Order received", "Hi {cursor}, your order is in. We ship it tomorrow and send you the tracking number."), ("xinv", "Invoice sent", "Please find our invoice attached. Payment is due within 14 days."), ("xcal", "Book a call", "Here is my calendar, pick any slot that suits you: https://cal.example.com/sam/30min"), ("xsorry", "Late reply", "Sorry for the slow answer, I was away until {day}."), ("xship", "Shipping times", "Orders placed before 3 pm leave the same day."), ("xret", "Return label", "You can print your return label here: https://example.com/returns"), ("xref", "Refund done", "Your refund is on its way and reaches you within 5 working days."), ("xhours", "Opening hours", "We are open Monday to Friday, 9 am to 5 pm."),
+                ("xvat", "VAT number", "Our VAT number is XX 000000000."), ("xdate", "Date", "{date format=\"d MMMM yyyy\"}"), ("xmeet", "Meeting notes", "Attending:\nDecided:\nNext steps:"), ("xthx", "Thanks", "Thank you for your message. I'll get back to you today."), ("xsig", "Signature", "Kind regards,\nSam Porter"), ("xfollow", "Follow-up", "Did you have a chance to look at this? I'm happy to answer questions."), ("xprice", "Price list", "Our current price list is attached."), ("xaddr", "Office address", "12 Mill Lane, Springfield") }) beeftext.Add(k, n, t);
+            foreach (var (k, t) in new[] { ("btw", "by the way"), ("asap", "as soon as possible"), ("eod", "by the end of the day"), ("fyi", "for your information"), ("lmk", "let me know"), ("tmrw", "tomorrow"), ("omw", "on my way"), ("brb", "be right back") }) keys.Add(k, "", t);
+            foreach (var h in new[] { beeftext, keys }) foreach (var s in h.Snippets) s.App = h.App;
+            return new List<Haul> { beeftext, keys };
         }
 
         private static void Pick(MainWindow w, string keyword) { w.List.SelectedItem = w.List.Items.Cast<Row>().First(r => r.Keyword == keyword); w.TryBox.Text = ""; }

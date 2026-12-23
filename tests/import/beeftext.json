@@ -1,0 +1,10 @@
+{"fileFormatVersion":10,"combos":[
+{"uuid":"{1}","name":"Order received","keyword":"xord","snippet":"Hi #{cursor},\n\nYour order arrived on #{dateTime:dddd d MMMM yyyy}.\nWe ship on #{dateTime:+2d:ddd dd.MM.yy HH:mm}.","description":"","enabled":true},
+{"uuid":"{2}","name":"Short date","keyword":"xdate","snippet":"#{date} #{time} #{dateTime}","enabled":true},
+{"uuid":"{3}","name":"","keyword":"xclip","snippet":"<b>#{clipboard}</b>","enabled":true},
+{"uuid":"{4}","name":"Off","keyword":"xoff","snippet":"never","enabled":false},
+{"uuid":"{5}","name":"Asks","keyword":"xask","snippet":"Dear #{input:Name}, #{combo:xord} #{powershell:C:/a.ps1}","enabled":true},
+{"uuid":"{6}","name":"AM","keyword":"xam","snippet":"#{dateTime:h:mm ap} #{dateTime:hh:mm:ss} #{dateTime:-1M+3w:yyyy-MM-dd} #{dateTime:+30s:ss} #{dateTime:+1y:} #{dateTime:'week' w}","enabled":true},
+{"uuid":"{7}","name":"Two words","keyword":"x two","snippet":"no","enabled":true},
+{"uuid":"{8}","name":"Emoji","keyword":"xok","snippet":"👍🏽 café \"ok\"","enabled":true},
+{"uuid":"{9}","name":"again","keyword":"xok","snippet":"second","enabled":true}],"groups":[]}

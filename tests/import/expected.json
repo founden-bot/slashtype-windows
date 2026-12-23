@@ -1,0 +1,210 @@
+{
+ "ansi.ahk": [
+  [
+   "umlaut",
+   "",
+   "für"
+  ]
+ ],
+ "beeftext-old.json": [
+  [
+   "xsig",
+   "Old",
+   "Kind regards,\nSam {date}"
+  ]
+ ],
+ "beeftext.csv": [
+  [
+   "xre",
+   "Reply",
+   "Hi {cursor},\nthanks, \"noted\" on {date format=\"yyyy-MM-dd\"}."
+  ],
+  [
+   "xq",
+   "",
+   "a, b"
+  ]
+ ],
+ "beeftext.json": [
+  [
+   "xord",
+   "Order received",
+   "Hi {cursor},\n\nYour order arrived on {date format=\"EEEE d MMMM yyyy\"}.\nWe ship on {date format=\"EEE dd.MM.yy HH:mm\" offset=\"+2d\"}."
+  ],
+  [
+   "xdate",
+   "Short date",
+   "{date} {time} {datetime}"
+  ],
+  [
+   "xclip",
+   "",
+   "<b>{clipboard}</b>"
+  ],
+  [
+   "xask",
+   "Asks",
+   "Dear #{input:Name}, #{combo:xord} #{powershell:C:/a.ps1}"
+  ],
+  [
+   "xam",
+   "AM",
+   "{date format=\"h:mm a\"} {date format=\"HH:mm:ss\"} {date format=\"yyyy-MM-dd\" offset=\"-1M +3w\"} #{dateTime:+30s:ss} {datetime offset=\"+1y\"} #{dateTime:'week' w}"
+  ],
+  [
+   "xok",
+   "Emoji",
+   "👍🏽 café \"ok\""
+  ]
+ ],
+ "espanso.yml": [
+  [
+   ":espanso",
+   "",
+   "Hi there!"
+  ],
+  [
+   ":sig",
+   "Signature",
+   "Kind regards,\nSam\nExample Ltd\n"
+  ],
+  [
+   ":hi",
+   "",
+   "Hello {cursor},\nthanks"
+  ],
+  [
+   ":hello",
+   "",
+   "Hello {cursor},\nthanks"
+  ],
+  [
+   ":date",
+   "",
+   "{date format=\"dd MMMM yyyy\"} / {date format=\"HH:mm\" offset=\"+60m\"}"
+  ],
+  [
+   ":clip",
+   "",
+   "<{clipboard}> {{unknown}}"
+  ],
+  [
+   ":plain",
+   "",
+   "plain text here"
+  ],
+  [
+   ":num",
+   "",
+   "42"
+  ],
+  [
+   ":fold",
+   "",
+   "one two\nthree\n"
+  ]
+ ],
+ "headerless.csv": [
+  [
+   "ddate",
+   "",
+   "{date format=\"yyyy-MM-dd\"}"
+  ],
+  [
+   "xsig",
+   "",
+   "Kind regards, Sam"
+  ]
+ ],
+ "hotstrings.ahk": [
+  [
+   "btw",
+   "",
+   "by the way"
+  ],
+  [
+   "adr1",
+   "",
+   "12 Mill Lane\nSpringfield"
+  ],
+  [
+   "braces",
+   "",
+   "{literal} text ^c"
+  ],
+  [
+   "sigx",
+   "",
+   "Kind regards,\n\n{cursor}Sam"
+  ],
+  [
+   "caf",
+   "",
+   "café ; 100%"
+  ],
+  [
+   "multi",
+   "",
+   "Dear customer,\n\n  indented line\nBye"
+  ],
+  [
+   "joined",
+   "",
+   "one two"
+  ],
+  [
+   "NaSa",
+   "",
+   "NASA"
+  ],
+  [
+   "same2",
+   "",
+   "shared"
+  ],
+  [
+   "emo",
+   "",
+   "👍👍 ok"
+  ],
+  [
+   "ann",
+   "",
+   "anniversary"
+  ]
+ ],
+ "raycast.json": [
+  [
+   "!sig",
+   "Signature",
+   "Kind regards,\nSam"
+  ],
+  [
+   "!d",
+   "Date",
+   "{date format=\"yyyy-MM-dd\"}"
+  ]
+ ],
+ "textexpander-web.csv": [
+  [
+   ";addr",
+   "Home",
+   "12 Mill Lane, Springfield"
+  ],
+  [
+   ";dt",
+   "Date",
+   "{date format=\"EEEE, d MMMM yyyy h:mm a\"}"
+  ],
+  [
+   ";due",
+   "Due",
+   "Due {date format=\"dd/MM/yy\" offset=\"+1M +2d\"}, now {cursor}"
+  ],
+  [
+   ";pct",
+   "Percent",
+   "100% of {clipboard} %fill:name%"
+  ]
+ ]
+}

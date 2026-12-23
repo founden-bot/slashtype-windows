@@ -28,10 +28,14 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Reads espanso's files. It travels inside Slashtype.exe (Import.cs, Yaml), so the app stays one file. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" GeneratePathProperty="true" ExcludeAssets="runtime" />
+    <EmbeddedResource Include="$(PkgYamlDotNet)\lib\net47\YamlDotNet.dll" LogicalName="YamlDotNet.dll" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
+    <None Include="..\THIRD-PARTY.txt" Link="THIRD-PARTY.txt" CopyToOutputDirectory="Always" />
     <Resource Include="..\assets\slashtype.ico" Link="slashtype.ico" />
     <Resource Include="..\assets\icon-256.png" Link="icon-256.png" />
   </ItemGroup>

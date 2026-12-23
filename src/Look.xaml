@@ -81,4 +81,40 @@
       <TextBlock Text="{Binding Line}" Style="{StaticResource M}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
     </StackPanel>
   </DataTemplate>
+
+  <!-- A check box in the app's own look; its content is part of what is clicked. -->
+  <Style x:Key="Check" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontFamily" Value="{StaticResource Sans}"/><Setter Property="FontSize" Value="13.5"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="CheckBox">
+        <Border x:Name="Whole" Background="Transparent" CornerRadius="8" Padding="8,7">
+          <DockPanel LastChildFill="True">
+            <Border x:Name="Box" DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="5" BorderThickness="1.5" BorderBrush="#8A8A8A" Background="White" VerticalAlignment="Center">
+              <Path x:Name="Tick" Data="M 3.5,7.6 L 6.4,10.4 L 11.6,4.6" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
+            </Border>
+            <ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource Ink}"/><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Ink}"/><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Whole" Property="Background" Value="{StaticResource Side}"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Whole" Property="Background" Value="{StaticResource Pick}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Bare" TargetType="ListBoxItem">
+    <Setter Property="Focusable" Value="False"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <DataTemplate x:Key="Coming">
+    <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Chosen, Mode=TwoWay}" AutomationProperties.Name="{Binding Shown}">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Shown}" FontFamily="{StaticResource Mono}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="1" Text="{Binding Line}" Style="{StaticResource M}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="12,0"/>
+        <TextBlock Grid.Column="2" Text="{Binding App}" Style="{StaticResource M}" FontSize="12.5"/>
+      </Grid>
+    </CheckBox>
+  </DataTemplate>
 </ResourceDictionary>

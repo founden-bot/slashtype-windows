@@ -87,6 +87,28 @@ namespace Slashtype
             SaveLocal();
         }
 
+        /// <summary>One of the three made for a new PC, never used or changed: it makes way for the person's own.</summary>
+        private static bool IsStarter(Snippet s) => s.Local && s.Uses == 0 && (s.Keyword == "/today" && s.Text == "{date}" || s.Keyword == "/thanks" && s.Name == "Quick thank-you" || s.Keyword == "/sig" && s.Name == "Signature (make it yours)");
+        public bool OnlyStarters => All.All(IsStarter);
+
+        /// <summary>How many more snippets fit.</summary>
+        public int Room => (connection == null ? Rules.FreeSnippets : SnippetLimit) is int max ? Math.Max(0, max - All.Count(s => !IsStarter(s))) : int.MaxValue;
+        public bool Has(string keyword) => All.Any(s => s.Keyword == keyword && !IsStarter(s));
+
+        /// <summary>Takes snippets from another app, as many as fit, in the order given. A connected PC then adds them to
+        /// the account's library, one by one, and types them meanwhile.</summary>
+        public int BringOver(IEnumerable<(string keyword, string name, string text)> snippets)
+        {
+            var coming = snippets.Where(s => Rules.Problem(s.keyword, s.name, s.text) == null && !Has(s.keyword)).GroupBy(s => s.keyword).Select(g => g.First()).Take(Room).ToList();
+            if (coming.Count == 0) return 0;
+            local.RemoveAll(IsStarter);
+            foreach (var (keyword, name, text) in coming) local.Add(new Snippet { Id = NewId(), Keyword = keyword, Name = name, Text = text, Local = true });
+            SaveLocal(); Tell(true);
+            Log.Write("brought over " + coming.Count + " snippets");
+            if (connection != null) _ = AddLocal();
+            return coming.Count;
+        }
+
         private static string NewId() => Guid.NewGuid().ToString();
         private static List<Snippet> Read(Dictionary<string, object> d, bool isLocal) => Json.List(d, "snippets").Select(o => Snippet.From(o, isLocal)).Where(s => s != null && s.Keyword.Length > 0).ToList();
         private void SaveLocal() => Store.WriteSecret("local.dat", new Dictionary<string, object> { ["snippets"] = local.Select(s => s.ToJson()).ToArray() });

@@ -1,0 +1,45 @@
+# espanso match file
+global_vars:
+  - name: company
+    type: echo
+    params: { echo: "Example Ltd" }
+matches:
+  - trigger: ":espanso"
+    replace: "Hi there!"
+  - trigger: ":sig"
+    label: Signature
+    replace: |
+      Kind regards,
+      Sam
+      {{company}}
+  - triggers: [":hi", ':hello']
+    replace: "Hello $|$,\nthanks"
+  - trigger: ":date"
+    replace: "{{mydate}} / {{ mytime }}"
+    vars:
+      - name: mydate
+        type: date
+        params:
+          format: "%d %B %Y"
+      - name: mytime
+        type: date
+        params: { format: "%H:%M", offset: 3600 }
+  - trigger: ":clip"
+    replace: "<{{c}}> {{unknown}}"
+    vars: [{ name: c, type: clipboard }]
+  - regex: ":x(?P<n>\\d)"
+    replace: "n"
+  - trigger: ":form"
+    form: "Hey [[name]]"
+  - trigger: ":img"
+    image_path: "/a.png"
+  - trigger: :plain
+    replace: plain text here
+  - trigger: ":num"
+    replace: 42
+  - trigger: ":fold"
+    replace: >
+      one
+      two
+
+      three

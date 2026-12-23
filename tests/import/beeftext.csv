@@ -1,0 +1,4 @@
+Group,Name,Keyword,Snippet,Description
+Work,Reply,xre,"Hi #{cursor},
+thanks, ""noted"" on #{dateTime:yyyy-MM-dd}.",
+,,xq,"a, b",
