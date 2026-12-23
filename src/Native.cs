@@ -94,6 +94,7 @@ namespace Slashtype
             return name.ToString().StartsWith("RichEditD2D", StringComparison.Ordinal) ? info.focus : IntPtr.Zero;
         }
         [DllImport("user32.dll")] public static extern int GetMessageTime();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint thread, uint to, bool attach);
         private static readonly uint self = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         /// <summary>Whether a window is one of Slashtype's own.</summary>

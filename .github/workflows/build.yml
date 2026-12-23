@@ -72,7 +72,7 @@ jobs:
         run: |
           $setup = (Get-Item Slashtype-Setup-*.exe).FullName
           $s = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/BACKGROUND=1' -PassThru; "setup ended by itself: $($s.WaitForExit(60000))"
-          Start-Sleep 5
+          foreach ($i in 1..60) { if (Test-Path $env:LOCALAPPDATA\Slashtype\Slashtype.log) { break }; Start-Sleep 1 }; Start-Sleep 5
           "installed: $(Test-Path $env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe), running: $((Get-Process Slashtype -ErrorAction Ignore).Count), starts with Windows: $((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Slashtype)"
           Get-Content $env:LOCALAPPDATA\Slashtype\Slashtype.log
           Start-Process "$env:LOCALAPPDATA\Programs\Slashtype\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'; Start-Sleep 9

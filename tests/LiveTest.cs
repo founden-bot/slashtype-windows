@@ -244,7 +244,10 @@ internal static class LiveTest
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
         File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
+        if (args.Length > 2 && args[2].Length > 8 && args[2].StartsWith("notepad")) Environment.SetEnvironmentVariable("SLASHTYPE_TRY", args[2].Substring(7, 1));
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
+        // A slow machine takes its time to start it: its window, which opens with it, must be there before the other app is.
+        for (int i = 0; i < 100; i++) { try { if (File.ReadAllText(Path.Combine(home, "Slashtype.log")).Contains("watching keys") && Process.GetProcessById(app.Id).MainWindowHandle != IntPtr.Zero) break; } catch (Exception) { } Thread.Sleep(250); }
         new Thread(() => { while (true) { foreach (var n in new[] { "wsl", "WindowsTerminal", "OpenConsole" }) foreach (var p in Process.GetProcessesByName(n)) try { p.Kill(); } catch (Exception) { } Thread.Sleep(400); } }) { IsBackground = true }.Start(); // the test machine's own update prompt
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");

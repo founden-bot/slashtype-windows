@@ -261,12 +261,41 @@ namespace Slashtype
                 {
                     bool modifier = (key.Vk >= Native.VK_SHIFT && key.Vk <= Native.VK_MENU) || (key.Vk >= Native.VK_LSHIFT && key.Vk <= Native.VK_RMENU);
                     if (modifier && key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(45);
-                    Send(new List<Native.INPUT> { Again(key) });
-                    if (!key.Up && Native.LateField(Native.GetForegroundWindow()) != IntPtr.Zero) Thread.Sleep(Pace);
+                    PassOn(key);
                     continue;
                 }
                 try { Expand(match, key); } catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
             }
+        }
+
+        private static readonly string Try = Environment.GetEnvironmentVariable("SLASHTYPE_TRY") ?? "";
+        private readonly HashSet<ushort> posted = new HashSet<ushort>();
+        /// <summary>One key that waited, to the app in front. Windows 11's Notepad loses keys that come right after a word
+        /// ends; a letter given to its field as a letter always arrives, and in order.</summary>
+        private void PassOn(Key key)
+        {
+            var front = Native.GetForegroundWindow();
+            var late = Native.LateField(front);
+            if (late == IntPtr.Zero) { Send(new List<Native.INPUT> { Again(key) }); return; }
+            if (Try != "4")
+            {
+                if (key.Up && posted.Remove(key.Vk)) return;
+                if (!key.Up)
+                {
+                    bool plain = dead == '\0' && key.Vk != Native.VK_PACKET && !Native.Down(Native.VK_CONTROL) && !Native.Down(Native.VK_MENU) && !Native.Down(Native.VK_LWIN) && !Native.Down(Native.VK_RWIN);
+                    bool isDead = false;
+                    var text = plain ? Translate(key, false, false, front, out isDead) : "";
+                    if (!isDead && text.Length == 1 && text[0] >= ' ' && text[0] != 127)
+                    {
+                        posted.Add(key.Vk);
+                        Native.PostMessage(late, 0x102, (IntPtr)text[0], (IntPtr)(1 | (int)(key.Scan << 16)));
+                        if (Try != "3") Thread.Sleep(5);
+                        return;
+                    }
+                }
+            }
+            Send(new List<Native.INPUT> { Again(key) });
+            if (!key.Up) Thread.Sleep(Try == "4" ? 70 : Pace);
         }
 
         private void Expand(Matcher.Match match, Key trigger, bool passed = false)
@@ -282,7 +311,7 @@ namespace Slashtype
             lock (gate) matcher.Expanded(last);
             if (match.Replay)
             {
-                Send(new List<Native.INPUT> { Again(trigger) });
+                PassOn(trigger);
                 lock (gate) matcher.Expanded(' ');
             }
             Used?.Invoke(snippet, true);
@@ -320,7 +349,7 @@ namespace Slashtype
             var front = Native.GetForegroundWindow();
             var app = Native.ProcessName(front);
             var late = Native.LateField(front);
-            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, filled.CursorBack)) { Thread.Sleep(Late); return text; }
+            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, filled.CursorBack)) { Thread.Sleep(Try == "3" ? 0 : Try == "4" ? 400 : Late); return text; }
             var modifiers = HeldModifiers();
             var start = new List<Native.INPUT>();
             foreach (var m in modifiers) start.Add(Press(m, true));
