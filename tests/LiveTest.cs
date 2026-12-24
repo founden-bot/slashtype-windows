@@ -48,6 +48,7 @@ internal static class LiveTest
         foreach (var c in text)
         {
             if (c == '\n') { Press(13, gap); continue; }
+            if (c == '\x18') { Press(38, gap); continue; }
             short s = VkKeyScan(c); bool shift = (s & 0x100) != 0;
             if (shift) Hold(16, true);
             Press((ushort)(s & 0xFF), gap);
@@ -148,6 +149,8 @@ internal static class LiveTest
             Case("blanks, on one line, " + gap, "/see" + "Mia\tMonday\t Ok", "Dear Mia, see you on Monday. Ok", gap);
             if (t.Multiline) Case("blanks, on several lines, " + gap, "x /note" + "stress\tlow\t5\t Ok", "x Client reports stress this week.\n\nMood: low, sleep 5 hours.\n\nPlan: continue. Ok", gap);
             if (t.Multiline) Case("blanks that open a line, " + gap, "x /plan" + "rest\twalk\tMonday\t Ok", "x Goal: rest\nwalk next\n\nMonday review. Done Ok", gap);
+            // The blanks end their lines, one before an empty line, and the person's own next line stands below: \x18 is the arrow up.
+            if (t.Multiline) Case("blanks that end a line, " + gap, "top\nend\x18 /said" + "a\tb\tc\td\t Ok", "top Said: a\nSeen: b\n\nPlan: c\nd\nDone Ok\nend", gap);
         }
         Case("a blank left as it is", "/seeMia\t\t Ok", "Dear Mia, see you on [day]. Ok", 60);
         Case("Escape leaves the rest", "/seeMia\x1b x", "Dear Mia x, see you on [day].", 60);
@@ -303,9 +306,9 @@ internal static class LiveTest
     static int Main(string[] args)
     {
         folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
-        var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home); Environment.SetEnvironmentVariable("SLASHTYPE_TRACE", "1");
+        var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
-        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/plan", "Goal: [goal]\n[step] next\n\n[review date] review. Done"), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
+        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/plan", "Goal: [goal]\n[step] next\n\n[review date] review. Done"), S("/said", "Said: [what was said]\nSeen: [what you saw]\n\nPlan: [next step]\n[when]\nDone"), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
         // A slow machine takes its time to start it: its window, which opens with it, must be there before the other app is.
