@@ -303,7 +303,7 @@ internal static class LiveTest
     static int Main(string[] args)
     {
         folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
-        var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
+        var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home); Environment.SetEnvironmentVariable("SLASHTYPE_TRACE", "1");
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
         File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/plan", "Goal: [goal]\n[step] next\n\n[review date] review. Done"), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();

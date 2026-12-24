@@ -169,8 +169,10 @@ namespace Slashtype
                     // A browser may stop at the end of the line before, whose break it does not count: over the next
                     // character and back is where that character begins.
                     place.MoveEndpointByUnit(End, 0, 1, out int over); place.MoveEndpointByUnit(End, 0, -1, out int back);
+                    Trace("gap " + gap + " over " + over + " back " + back, place, step.Text.Length);
                     if (over != 1 || back != -1) continue;
                     place.MoveEndpointByRange(Start, place, End);
+                    Trace("again", place, step.Text.Length);
                     if (!Holds(place, step.Text)) continue;
                 }
                 if (!step.Selects) place.MoveEndpointByRange(Start, place, End);
@@ -212,6 +214,12 @@ namespace Slashtype
             return false;
         }
 
+        private static void Trace(string what, IUIAutomationTextRange place, int n)
+        {
+            if (Environment.GetEnvironmentVariable("SLASHTYPE_TRACE") == null) return;
+            place.Clone(out var part); part.MoveEndpointByUnit(End, 0, n, out int m); part.GetText(n + 4, out string t);
+            Log.Write("trace " + what + " moved " + m + " <" + (t ?? "null").Replace("\r", "~").Replace("\n", "|") + ">");
+        }
         private static bool IsCursor(IUIAutomationTextRange range) { range.CompareEndpoints(Start, range, End, out int apart); return apart == 0; }
 
         private static IUIAutomationTextPattern Pattern()
