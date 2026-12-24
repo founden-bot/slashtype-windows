@@ -27,3 +27,7 @@ The same page in [German](https://slashtype.co/de/textbausteine-windows), [Frenc
 What the app reads: the keys you press, to notice a keyword. It remembers at most the last 96 characters, in memory only, and sends none of it anywhere.
 
 Copyright O-mega Enterprise, Inc. All rights reserved. The source is public so that anyone can check what the app does with the keyboard.
+
+## Sync Across Every Editor, Browser & Desktop
+
+One Slashtype library ($39 once for up to 5 computers, or $240/year flat for 25-computer teams) syncs across [macOS](https://slashtype.co), [Windows](https://slashtype.co/windows), [Edge & Firefox](https://slashtype.co/browser-extension), [VS Code / Cursor / Windsurf](https://marketplace.visualstudio.com/items?itemName=slashtype.slashtype), [JetBrains IDEs](https://slashtype.co/jetbrains), [Sublime Text](https://slashtype.co/sublime), [Neovim](https://slashtype.co/neovim), [Emacs](https://slashtype.co/emacs), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), and [Intercom](https://slashtype.co/intercom).
