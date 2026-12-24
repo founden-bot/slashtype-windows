@@ -12,7 +12,7 @@ namespace Slashtype
     /// </summary>
     internal static class NotepadField
     {
-        private const uint EM_GETSEL = 0xB0, EM_SETSEL = 0xB1, EM_LINEINDEX = 0xBB, EM_LINELENGTH = 0xC1, EM_REPLACESEL = 0xC2, EM_GETLINE = 0xC4, EM_LINEFROMCHAR = 0xC9;
+        private const uint EM_GETSEL = 0xB0, EM_SETSEL = 0xB1, EM_LINEINDEX = 0xBB, EM_SCROLLCARET = 0xB7, EM_LINELENGTH = 0xC1, EM_REPLACESEL = 0xC2, EM_GETLINE = 0xC4, EM_LINEFROMCHAR = 0xC9;
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] private static extern IntPtr Ask(IntPtr hwnd, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] private static extern IntPtr Ask(IntPtr hwnd, uint msg, out int start, out int end, uint flags, uint timeout, out IntPtr result);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] private static extern IntPtr Ask(IntPtr hwnd, uint msg, IntPtr w, string l, uint flags, uint timeout, out IntPtr result);
@@ -73,7 +73,36 @@ namespace Slashtype
         }
         private static IntPtr Layout => Native.GetKeyboardLayout(Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out _));
 
-        private static bool Selection(IntPtr field, out int start, out int end) => Ask(field, EM_GETSEL, out start, out end, 2, Wait, out _) != IntPtr.Zero;
+        internal static bool Selection(IntPtr field, out int start, out int end) => Ask(field, EM_GETSEL, out start, out end, 2, Wait, out _) != IntPtr.Zero;
+
+        /// <summary>The characters from one place on, read from their own line alone (a long line is several where it wraps);
+        /// null when the line ends before.</summary>
+        internal static string Read(IntPtr field, int at, int length)
+        {
+            var text = new StringBuilder();
+            if (at < 0 || Ask(field, EM_LINEFROMCHAR, (IntPtr)at, IntPtr.Zero, 2, Wait, out var line) == IntPtr.Zero) return null;
+            for (long l = line.ToInt64(); text.Length < length; l++)
+            {
+                if (Ask(field, EM_LINEINDEX, (IntPtr)l, IntPtr.Zero, 2, Wait, out var first) == IntPtr.Zero) return null;
+                int from = at + text.Length - (int)first.ToInt64();
+                if (first.ToInt64() < 0 || from < 0 || (text.Length > 0 && from != 0)) return null;
+                if (Ask(field, EM_LINELENGTH, first, IntPtr.Zero, 2, Wait, out var all) == IntPtr.Zero || all.ToInt64() > 30000) return null;
+                var part = new char[Math.Max((int)all.ToInt64() + 8, 256)]; part[0] = (char)(part.Length - 1);
+                if (Ask(field, EM_GETLINE, (IntPtr)l, part, 2, Wait, out var got) == IntPtr.Zero) return null;
+                int take = Math.Min(length - text.Length, (int)got.ToInt64() - from);
+                if (take <= 0) return null;
+                text.Append(part, from, take);
+            }
+            return text.ToString();
+        }
+
+        /// <summary>Selects, and shows the place.</summary>
+        internal static bool Select(IntPtr field, int from, int to)
+        {
+            if (Ask(field, EM_SETSEL, (IntPtr)from, (IntPtr)to, 2, Wait, out _) == IntPtr.Zero) return false;
+            Ask(field, EM_SCROLLCARET, IntPtr.Zero, IntPtr.Zero, 2, Wait, out _);
+            return Selection(field, out int start, out int end) && start == from && end == to;
+        }
 
         /// <summary>The text between the start of the line and the cursor.</summary>
         private static string Before(IntPtr field, int cursor)

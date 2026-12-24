@@ -147,6 +147,7 @@ internal static class LiveTest
         {
             Case("blanks, on one line, " + gap, "/see" + "Mia\tMonday\t Ok", "Dear Mia, see you on Monday. Ok", gap);
             if (t.Multiline) Case("blanks, on several lines, " + gap, "x /note" + "stress\tlow\t5\t Ok", "x Client reports stress this week.\n\nMood: low, sleep 5 hours.\n\nPlan: continue. Ok", gap);
+            if (t.Multiline) Case("blanks that open a line, " + gap, "x /plan" + "rest\twalk\tMonday\t Ok", "x Goal: rest\nwalk next\n\nMonday review. Done Ok", gap);
         }
         Case("a blank left as it is", "/seeMia\t\t Ok", "Dear Mia, see you on [day]. Ok", 60);
         Case("Escape leaves the rest", "/seeMia\x1b x", "Dear Mia x, see you on [day].", 60);
@@ -304,7 +305,7 @@ internal static class LiveTest
         folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
         var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
-        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
+        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/plan", "Goal: [goal]\n[step] next\n\n[review date] review. Done"), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
         // A slow machine takes its time to start it: its window, which opens with it, must be there before the other app is.

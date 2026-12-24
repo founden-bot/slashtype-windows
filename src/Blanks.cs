@@ -113,6 +113,16 @@ namespace Slashtype
         /// before the cursor.</summary>
         public static Answer First(string blank, string after) => Ask(() =>
         {
+            var field = Native.EditField(Native.GetForegroundWindow());
+            if (field != IntPtr.Zero)
+            {
+                if (!NotepadField.Selection(field, out int from, out int to)) return Answer.Silent;
+                if (from != to) return Answer.NotThere;
+                foreach (int back in Blanks.Lengths(blank + after))
+                    if (NotepadField.Read(field, to - back, blank.Length) == blank)
+                        return NotepadField.Select(field, to - back, to - back + blank.Length) ? Answer.Done : Answer.NotThere;
+                return Answer.NotThere;
+            }
             var pattern = Pattern(); var at = Selection(pattern);
             if (at == null) return Answer.Silent;
             if (!IsCursor(at)) return Answer.NotThere;
@@ -130,6 +140,18 @@ namespace Slashtype
         /// <summary>Goes on to the next blank, or past the last one, from where the cursor stands.</summary>
         public static Answer Next(BlankRun.Step step) => Ask(() =>
         {
+            var field = Native.EditField(Native.GetForegroundWindow());
+            if (field != IntPtr.Zero)
+            {
+                if (!NotepadField.Selection(field, out _, out int from)) return Answer.Silent;
+                foreach (int gap in Blanks.Lengths(step.Between))
+                {
+                    int start = from + gap, end = start + step.Text.Length;
+                    if (step.Text.Length > 0 && NotepadField.Read(field, start, step.Text.Length) != step.Text) continue;
+                    return NotepadField.Select(field, step.Selects ? start : end, end) ? Answer.Done : Answer.NotThere;
+                }
+                return Answer.NotThere;
+            }
             var pattern = Pattern(); var at = Selection(pattern);
             if (at == null) return Answer.Silent;
             foreach (int gap in Blanks.Lengths(step.Between))
@@ -142,7 +164,15 @@ namespace Slashtype
                     if (moved != gap) continue;
                     place.MoveEndpointByRange(Start, place, End);
                 }
-                if (!Holds(place, step.Text)) continue;
+                if (!Holds(place, step.Text))
+                {
+                    // A browser may stop at the end of the line before, whose break it does not count: over the next
+                    // character and back is where that character begins.
+                    place.MoveEndpointByUnit(End, 0, 1, out int over); place.MoveEndpointByUnit(End, 0, -1, out int back);
+                    if (over != 1 || back != -1) continue;
+                    place.MoveEndpointByRange(Start, place, End);
+                    if (!Holds(place, step.Text)) continue;
+                }
                 if (!step.Selects) place.MoveEndpointByRange(Start, place, End);
                 return Select(pattern, place) ? Answer.Done : Answer.NotThere;
             }
