@@ -144,7 +144,7 @@ namespace Slashtype
             }
             else
             {
-                AccountLine.Text = (library.Problem != null ? library.Problem + "\n\n" : "") + T("Your snippets are on this PC only. Connect a free account to keep them online and use them on a Mac too.") + (Prices is string p ? Next + T("Unlimited snippets on up to 5 computers, Windows or Mac: {0}.", p) : "");
+                AccountLine.Text = (library.Problem != null ? library.Problem + "\n\n" : "") + T("Your snippets are on this PC only. Connect a free account to keep them online and edit them in your browser too.") + (Prices is string p ? Next + T("Unlimited snippets on up to 5 computers, Windows or Mac: {0}.", p) : "");
                 Add(AccountButtons, T("Connect an account"), true, () => _ = library.Connect());
                 Add(AccountButtons, UpgradeButton.Content.ToString(), false, () => _ = library.Upgrade());
                 Add(AccountButtons, T("Bring snippets from another app"), false, () => OnImport(null, null));
