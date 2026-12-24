@@ -7,7 +7,7 @@
     <StackPanel>
       <TextBox x:Name="Query" Style="{StaticResource Field}" FontSize="17" Tag="Find a snippet" TextChanged="OnQuery" AutomationProperties.Name="Find a snippet"/>
       <ListBox x:Name="List" Margin="0,8,0,0" BorderThickness="0" MaxHeight="392" ItemTemplate="{StaticResource Row}" ItemContainerStyle="{StaticResource Rows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseLeftButtonUp="OnClick" Focusable="False" AutomationProperties.Name="Snippets"/>
-      <TextBlock x:Name="Foot" Style="{StaticResource M}" FontSize="12.5" Margin="8,8,8,2" Text="Enter puts it in    Ctrl+Enter copies it    Esc closes"/>
+      <TextBlock x:Name="Foot" Style="{StaticResource M}" FontSize="12.5" Margin="8,8,8,2"/>
     </StackPanel>
   </Border>
 </Window>

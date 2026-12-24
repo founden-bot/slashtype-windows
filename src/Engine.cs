@@ -181,6 +181,8 @@ namespace Slashtype
             if (rest || front != window || clicked) { window = front; matcher.Reset(); dead = '\0'; if (rest) return none; }
             bool ctrl = Native.Down(Native.VK_CONTROL), alt = Native.Down(Native.VK_MENU);
             if (vk == Native.VK_LWIN || vk == Native.VK_RWIN || Native.Down(Native.VK_LWIN) || Native.Down(Native.VK_RWIN) || ctrl != alt) { matcher.Reset(); dead = '\0'; return none; }
+            // The keys that turn a Japanese, Chinese or Korean input method on or off: what follows begins a word.
+            if (vk == 0x15 || vk == 0x16 || vk == 0x19 || vk == 0x1A || (vk >= 0xF0 && vk <= 0xF5)) { matcher.Reset(); dead = '\0'; return none; }
             if (vk == Native.VK_BACK) { if (dead != '\0') dead = '\0'; else matcher.Backspace(); return none; }
             if ((vk >= Native.VK_PRIOR && vk <= Native.VK_DOWN) || vk == Native.VK_DELETE || vk == Native.VK_INSERT || vk == Native.VK_ESCAPE || (vk >= Native.VK_F1 && vk <= Native.VK_F24)) { matcher.Reset(); dead = '\0'; return none; }
 

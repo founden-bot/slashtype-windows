@@ -26,9 +26,9 @@ namespace Slashtype
             {
                 using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
                 {
-                    var d = Json.Read(await http.GetStringAsync(Library.Site + "/api/windows/release"));
+                    var d = Json.Read(await http.GetStringAsync(Library.Home + "/api/windows/release"));
                     string version = Json.Str(d, "version"), url = Json.Str(d, "url"), sha = Json.Str(d, "sha256"), signature = Json.Str(d, "signature");
-                    if (url != null && url.StartsWith("/", StringComparison.Ordinal)) url = Library.Site + url;
+                    if (url != null && url.StartsWith("/", StringComparison.Ordinal)) url = Library.Home + url;
                     if (version == null || url == null || sha == null || !Newer(version, Edition.Version) || !url.StartsWith("https://", StringComparison.Ordinal)) return;
                     if (!Signed(version, sha, signature)) { Log.Write("update " + version + ": not signed by Slashtype, left alone"); return; }
                     var bytes = await http.GetByteArrayAsync(url);

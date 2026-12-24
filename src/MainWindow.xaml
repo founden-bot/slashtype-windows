@@ -35,7 +35,7 @@
       </Grid>
       <DockPanel Grid.Row="1" Margin="0,16,0,5">
         <TextBlock Text="It becomes" Style="{StaticResource M}" Margin="2,0,0,0" VerticalAlignment="Center"/>
-        <StackPanel x:Name="Chips" Orientation="Horizontal" HorizontalAlignment="Right"/>
+        <WrapPanel x:Name="Chips" HorizontalAlignment="Right"/>
       </DockPanel>
       <TextBox x:Name="TextBody" Grid.Row="2" Style="{StaticResource Field}" VerticalContentAlignment="Top" Tag="The text Slashtype puts in its place" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="OnEdited" AutomationProperties.Name="Text"/>
       <TextBlock x:Name="Trouble" Grid.Row="3" Style="{StaticResource M}" Foreground="{StaticResource Ink}" Margin="2,10,0,0" Visibility="Collapsed"/>

@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using static Slashtype.Words;
 
 namespace Slashtype
 {
@@ -20,7 +21,7 @@ namespace Slashtype
     {
         public enum State { Alone, Pairing, Connected }
 
-        public const string Site = "https://slashtype.co";
+        public const string Home = "https://slashtype.co";
         public State Now { get; private set; } = State.Alone;
         public string Email => connection?.Email;
         public string Code { get; private set; }
@@ -62,7 +63,7 @@ namespace Slashtype
             http.DefaultRequestHeaders.TryAddWithoutValidation("X-Slashtype-Version", Edition.Version);
 
             var c = Store.ReadSecret("connection.dat");
-            if (Json.Str(c, "token") is string token) { connection = new Connection { Server = Json.Str(c, "server") ?? Site, Token = token, Email = Json.Str(c, "email") }; Now = State.Connected; }
+            if (Json.Str(c, "token") is string token) { connection = new Connection { Server = Json.Str(c, "server") ?? Home, Token = token, Email = Json.Str(c, "email") }; Now = State.Connected; }
             var l = Store.ReadSecret("library.dat");
             if (connection != null && l != null) { version = Json.Long(l, "version"); cloud = Read(l, false); Tier = Json.Str(l, "tier") ?? "free"; SnippetLimit = l.TryGetValue("limit", out var n) && n != null ? Json.Int(l, "limit") : Tier == "free" ? Rules.FreeSnippets : (int?)null; }
             local = Read(Store.ReadSecret("local.dat"), true);
@@ -80,15 +81,13 @@ namespace Slashtype
         /// <summary>Three snippets to try before writing any of one's own.</summary>
         private void MakeStarters()
         {
-            local.Add(new Snippet { Id = NewId(), Keyword = "/today", Name = "Today's date", Text = "{date}", Local = true });
-            local.Add(new Snippet { Id = NewId(), Keyword = "/thanks", Name = "Quick thank-you", Text = "Thank you for your message. I'll get back to you today.", Local = true });
-            local.Add(new Snippet { Id = NewId(), Keyword = "/sig", Name = "Signature (make it yours)", Text = "Kind regards,\n" + Environment.UserName, Local = true });
+            foreach (var (keyword, name, text) in Starters) local.Add(new Snippet { Id = NewId(), Keyword = keyword, Name = name, Text = text, Local = true });
             Settings.Now.StartersMade = true; Settings.Now.Save();
             SaveLocal();
         }
 
         /// <summary>One of the three made for a new PC, never used or changed: it makes way for the person's own.</summary>
-        private static bool IsStarter(Snippet s) => s.Local && s.Uses == 0 && (s.Keyword == "/today" && s.Text == "{date}" || s.Keyword == "/thanks" && s.Name == "Quick thank-you" || s.Keyword == "/sig" && s.Name == "Signature (make it yours)");
+        private static bool IsStarter(Snippet s) => s.Local && s.Uses == 0 && Starters.Concat(English).Any(m => m.Keyword == s.Keyword && m.Name == s.Name && m.Text == s.Text);
         public bool OnlyStarters => All.All(IsStarter);
 
         /// <summary>How many more snippets fit.</summary>
@@ -132,10 +131,10 @@ namespace Slashtype
             keyword = keyword.Trim(); name = name.Trim(); text = text.Replace("\r\n", "\n");
             var wrong = Rules.Problem(keyword, name, text);
             if (wrong != null) return (wrong, false);
-            if (All.Any(s => s.Keyword == keyword && s != old && (old == null || s.Id != old.Id))) return ("Another snippet already uses " + keyword + ".", false);
+            if (All.Any(s => s.Keyword == keyword && s != old && (old == null || s.Id != old.Id))) return (T("Another snippet already uses {0}.", keyword), false);
             if (connection == null || (old != null && old.Local))
             {
-                if (old == null && Count >= Rules.FreeSnippets) return ("Your free library holds " + Rules.FreeSnippets + " snippets.", true);
+                if (old == null && Count >= Rules.FreeSnippets) return (T("Your free library holds {0} snippets.", Rules.FreeSnippets), true);
                 if (old != null) local.RemoveAll(s => s.Id == old.Id);
                 local.Add(new Snippet { Id = old?.Id ?? NewId(), Keyword = keyword, Name = name, Text = text, Uses = old?.Uses ?? 0, Local = true });
                 SaveLocal(); Tell(true);
@@ -145,9 +144,9 @@ namespace Slashtype
             var body = new Dictionary<string, object> { ["keyword"] = keyword, ["name"] = name, ["text"] = text };
             if (old?.Id != null) body["id"] = old.Id;
             var (status, answer) = await Call(HttpMethod.Post, "/api/mac/snippets", body);
-            if (status == 0) return ("You're offline. Connect to the internet to change your library.", false);
-            if (status == 401) { Forget(); return ("This PC was disconnected from your library.", false); }
-            if (status >= 300) return (Json.Str(answer, "error") ?? "The snippet could not be saved.", Json.Str(answer, "reason") == "limit");
+            if (status == 0) return (T("You're offline. Connect to the internet to change your library."), false);
+            if (status == 401) { Forget(); return (T("This PC was disconnected from your library."), false); }
+            if (status >= 300) { bool full = Json.Str(answer, "reason") == "limit"; return (Site(Json.Str(answer, "error")) ?? (full && SnippetLimit is int most ? T("Your free library holds {0} snippets.", most) : T("The snippet could not be saved.")), full); }
             var saved = Snippet.From(answer != null && answer.TryGetValue("snippet", out var v) ? v : null, false) ?? new Snippet { Id = old?.Id, Keyword = keyword, Name = name, Text = text };
             cloud.RemoveAll(s => s.Id == saved.Id || (old != null && s.Id == old.Id));
             cloud.Add(saved);
@@ -160,9 +159,9 @@ namespace Slashtype
         {
             if (snippet.Local) { local.RemoveAll(s => s.Id == snippet.Id); SaveLocal(); Tell(true); return null; }
             var (status, answer) = await Call(HttpMethod.Delete, "/api/mac/snippets", new Dictionary<string, object> { ["id"] = snippet.Id });
-            if (status == 0) return "You're offline. Connect to the internet to change your library.";
-            if (status == 401) { Forget(); return "This PC was disconnected from your library."; }
-            if (status >= 300) return Json.Str(answer, "error") ?? "The snippet could not be deleted.";
+            if (status == 0) return T("You're offline. Connect to the internet to change your library.");
+            if (status == 401) { Forget(); return T("This PC was disconnected from your library."); }
+            if (status >= 300) return Site(Json.Str(answer, "error")) ?? T("The snippet could not be deleted.");
             cloud.RemoveAll(s => s.Id == snippet.Id);
             version = Json.Long(answer, "version");
             SaveCloud(); Tell(true);
@@ -232,7 +231,7 @@ namespace Slashtype
         private async Task<(int status, Dictionary<string, object> body)> Call(HttpMethod method, string path, object json, long? known = null)
         {
             var c = connection;
-            using (var request = new HttpRequestMessage(method, (c?.Server ?? Site) + path))
+            using (var request = new HttpRequestMessage(method, (c?.Server ?? Home) + path))
             {
                 if (c != null) request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + c.Token);
                 if (known >= 0) request.Headers.TryAddWithoutValidation("If-None-Match", "\"v" + known + "\"");
@@ -254,7 +253,7 @@ namespace Slashtype
             try
             {
                 var content = new FormUrlEncodedContent(fields.Select(f => new KeyValuePair<string, string>(f.key, f.value)));
-                using (var response = await Task.Run(() => http.PostAsync(Site + path, content)))
+                using (var response = await Task.Run(() => http.PostAsync(Home + path, content)))
                 {
                     var lines = new Dictionary<string, string>();
                     foreach (var line in (await response.Content.ReadAsStringAsync()).Split('\n'))
@@ -297,7 +296,7 @@ namespace Slashtype
             var before = Tier;
             Tier = Json.Str(d, "tier") ?? "free";
             SnippetLimit = d.TryGetValue("snippetLimit", out var n) && n != null ? Json.Int(d, "snippetLimit") : (int?)null;
-            PriceOnce = Json.Str(d, "lifetimeLabel"); PriceYear = Json.Str(d, "personalYearLabel");
+            PriceOnce = Amount(Json.Str(d, "lifetimeLabel")); PriceYear = Amount(Json.Str(d, "personalYearLabel"));
             if (Json.Str(d, "email") is string email && email != connection.Email) { connection.Email = email; SaveConnection(); }
             SaveCloud(); Tell(false);
             if (Tier != before && local.Count > 0) _ = AddLocal();
@@ -317,11 +316,14 @@ namespace Slashtype
         {
             var (status, d) = await Call(HttpMethod.Get, "/api/offer", null);
             if (status != 200 || d == null) return;
-            if (d.TryGetValue("lifetime", out var v) && v is Dictionary<string, object> once) PriceOnce = Money(once) + " once";
+            if (d.TryGetValue("lifetime", out var v) && v is Dictionary<string, object> once) PriceOnce = Money(once);
             foreach (var price in Json.List(d.TryGetValue("offer", out var o) ? o as Dictionary<string, object> : null, "prices").OfType<Dictionary<string, object>>())
-                if (Json.Str(price, "interval") == "year") PriceYear = Money(price) + " a year";
+                if (Json.Str(price, "interval") == "year") PriceYear = Money(price);
             Changed?.Invoke();
         }
+
+        /// <summary>"$39 once" and "$24 a year", as the website says them: the amount alone.</summary>
+        private static string Amount(string label) => label == null ? null : System.Text.RegularExpressions.Regex.Replace(label, @"\s*(once|a year|per year|/\s*year|/\s*yr)$", "");
 
         internal void PretendPrice(string once, string year) { PriceOnce = once; PriceYear = year; }
 
@@ -345,7 +347,7 @@ namespace Slashtype
             if (mine != attempt) return;
             if (lines == null || !lines.TryGetValue("CODE", out var code) || !lines.TryGetValue("SECRET", out var secret) || !lines.TryGetValue("URL", out var page) || !page.StartsWith("https://", StringComparison.Ordinal))
             {
-                End(lines != null && lines.TryGetValue("ERROR", out var why) && why == "busy" ? "Too many requests just now. Try again in a minute." : "No answer from slashtype.co. Check your internet connection and try again.");
+                End(lines != null && lines.TryGetValue("ERROR", out var why) && why == "busy" ? T("Too many requests just now. Try again in a minute.") : T("No answer from slashtype.co. Check your internet connection and try again."));
                 return;
             }
             Code = code; CodePage = page; Changed?.Invoke();
@@ -361,7 +363,7 @@ namespace Slashtype
                 if (state == "ready" && answer.TryGetValue("KEY", out var key)) { await Join(key); return; }
                 break;
             }
-            End("That code is no longer active. Start again for a new one.");
+            End(T("That code is no longer active. Start again for a new one."));
         }
 
         public void CancelConnect() { if (Now == State.Pairing) { attempt++; End(null); } }
@@ -371,8 +373,8 @@ namespace Slashtype
         {
             var body = new Dictionary<string, object> { ["key"] = key, ["machine"] = Store.MachineHash(), ["name"] = Environment.MachineName, ["appVersion"] = Edition.Version, ["os"] = Store.OsVersion() };
             var (status, d) = await Call(HttpMethod.Post, "/api/mac/connect", body);
-            if (status != 200 || !(Json.Str(d, "token") is string token)) { End(Json.Str(d, "error") ?? "This PC could not be connected. Try again."); return; }
-            connection = new Connection { Server = Site, Token = token, Email = Json.Str(d, "email") };
+            if (status != 200 || !(Json.Str(d, "token") is string token)) { End(Site(Json.Str(d, "error")) ?? T("This PC could not be connected. Try again.")); return; }
+            connection = new Connection { Server = Home, Token = token, Email = Json.Str(d, "email") };
             SaveConnection();
             Now = State.Connected; Code = null; version = -1; cloud.Clear();
             Log.Write("connected");
@@ -385,9 +387,9 @@ namespace Slashtype
         /// <summary>A page of the account on the website, already signed in.</summary>
         public async Task Open(string page)
         {
-            if (connection == null) { Browser.Open(Site + page); return; }
+            if (connection == null) { Browser.Open(Home + page); return; }
             var (status, d) = await Call(HttpMethod.Post, "/api/mac/open", new Dictionary<string, object> { ["page"] = page });
-            Browser.Open(status == 200 && Json.Str(d, "url") is string url && url.StartsWith("https://", StringComparison.Ordinal) ? url : Site + page);
+            Browser.Open(status == 200 && Json.Str(d, "url") is string url && url.StartsWith("https://", StringComparison.Ordinal) ? url : Home + page);
         }
 
         /// <summary>The unlimited library: the plan page, after connecting this PC when it is not yet.</summary>

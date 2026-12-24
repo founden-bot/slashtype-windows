@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
+using static Slashtype.Words;
 
 namespace Slashtype
 {
@@ -174,13 +175,13 @@ namespace Slashtype
         public static string Problem(string keyword, string name, string text)
         {
             keyword = keyword.Trim();
-            if (keyword.Length == 0) return "Give the snippet a keyword, such as /sig.";
-            if (keyword.Any(char.IsWhiteSpace)) return "A keyword has no spaces.";
-            if (keyword.Length > 64) return "A keyword is at most 64 characters.";
-            if (keyword.Length < 2) return "Use at least two characters, such as /x, so it does not expand by accident.";
-            if (name.Trim().Length > 200) return "A name is at most 200 characters.";
-            if (text.Length == 0) return "The snippet needs text to type.";
-            if (text.Length > 100_000) return "A snippet is at most 100,000 characters.";
+            if (keyword.Length == 0) return T("Give the snippet a keyword, such as /sig.");
+            if (keyword.Any(char.IsWhiteSpace)) return T("A keyword has no spaces.");
+            if (keyword.Length > 64) return T("A keyword is at most {0} characters.", 64);
+            if (keyword.Length < 2) return T("Use at least two characters, such as /x, so it does not expand by accident.");
+            if (name.Trim().Length > 200) return T("A name is at most {0} characters.", 200);
+            if (text.Length == 0) return T("The snippet needs text to type.");
+            if (text.Length > 100_000) return T("A snippet is at most {0} characters.", 100_000.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
             return null;
         }
     }

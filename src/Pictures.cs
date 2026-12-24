@@ -23,7 +23,7 @@ namespace Slashtype
             var app = new App(); // resource addresses need an application
             look = new ResourceDictionary { Source = new Uri("pack://application:,,,/Slashtype;component/Look.xaml") };
             var engine = new Engine(); var library = new Library(engine);
-            Startup.Pretend = true; library.PretendPrice("$39 once", "$24 a year");
+            Startup.Pretend = true; library.PretendPrice("$39", "$24");
 
             Scene("01-type", "Type a keyword. Get the whole text.", "Works in any app: mail, chat, documents, the browser.", Before());
             var main = new MainWindow(library, engine); Pick(main, "/meet");
@@ -37,6 +37,73 @@ namespace Slashtype
             var fourth = new MainWindow(library, engine); fourth.ShowImport(Others());
             Scene("06-bring-over", "Coming from Beeftext or AutoHotkey?", "Slashtype finds the snippets on your PC and brings them over in one click.", App("Slashtype", fourth, 1040, 600));
             return 0;
+        }
+
+        /// <summary>The app's own screens in the language of SLASHTYPE_LANGUAGE, as someone opening it for the first time sees
+        /// them, on one picture, with every label that does not fit named in &lt;language&gt;.txt. For looking at before a release.</summary>
+        public static int Screens(string to)
+        {
+            Directory.CreateDirectory(to);
+            var app = new App(); var engine = new Engine(); var library = new Library(engine);
+            Startup.Pretend = true; library.PretendPrice("$39", "$24");
+            var cut = new List<string>(); var shots = new List<BitmapSource>();
+            foreach (var (width, height) in new[] { (1000.0, 640.0), (720.0, 520.0) })
+            {
+                MainWindow Window() => new MainWindow(library, engine);
+                var editor = Window(); editor.List.SelectedItem = editor.List.Items.Cast<Row>().First(o => o.Snippet.Keyword == Words.Starters[1].Keyword);
+                var settings = Window(); settings.Show(true); var bring = Window(); bring.ShowImport(Others()); var none = Window(); none.ShowImport(new List<Haul>());
+                var search = new QuickSearch(library, engine); search.Fill();
+                foreach (var (name, w) in new (string, Window)[] { ("editor", editor), ("settings", settings), ("bring over", bring), ("nothing found", none), ("search", search) })
+                {
+                    var view = (FrameworkElement)Detach(w); view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Slashtype;component/Look.xaml") });
+                    double high = w is QuickSearch ? 330 : height, wide = w is QuickSearch ? 600 : width;
+                    for (int i = 0; i < 2; i++) { view.Measure(new Size(wide, high)); view.Arrange(new Rect(0, 0, wide, high)); view.UpdateLayout(); Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle); }
+                    Cut(view, view, wide, name + " at " + width, cut);
+                    if (width < 1000) continue;
+                    var bitmap = new RenderTargetBitmap((int)wide, (int)high, 96, 96, PixelFormats.Pbgra32); bitmap.Render(view); shots.Add(bitmap);
+                    if (name == "editor" || name == "search") Portrait(name, view, wide, high, to);
+                }
+            }
+            var all = new DrawingVisual();
+            using (var d = all.RenderOpen())
+            {
+                d.DrawRectangle(Brush("#BDBDBD"), null, new Rect(0, 0, 2020, 1650));
+                var at = new[] { new Point(5, 5), new Point(1015, 5), new Point(5, 655), new Point(1015, 655), new Point(5, 1305) };
+                for (int i = 0; i < shots.Count; i++) d.DrawImage(shots[i], new Rect(at[i], new Size(shots[i].PixelWidth, shots[i].PixelHeight)));
+            }
+            var sheet = new RenderTargetBitmap(2020, 1650, 96, 96, PixelFormats.Pbgra32); sheet.Render(all);
+            var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(sheet, PixelFormats.Bgr24, null, 0)));
+            using (var file = File.Create(Path.Combine(to, Words.Language + ".png"))) png.Save(file);
+            File.WriteAllLines(Path.Combine(to, Words.Language + ".txt"), cut.Distinct());
+            return cut.Count == 0 ? 0 : 1;
+        }
+
+        /// <summary>One screen as a window, for a page in that language.</summary>
+        private static void Portrait(string name, FrameworkElement view, double wide, double high, string to)
+        {
+            double w = name == "search" ? wide : wide + 60, h = name == "search" ? high : high + 98;
+            var page = new Grid { Width = w, Height = h, Background = name == "search" ? Brushes.Transparent : Brush("#F4F4F4") };
+            var shown = name == "search" ? view : Shell("Slashtype", view, wide, high + 38); page.Children.Add(shown);
+            page.Measure(new Size(w, h)); page.Arrange(new Rect(0, 0, w, h)); page.UpdateLayout(); Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            var bitmap = new RenderTargetBitmap((int)(w * 1.6), (int)(h * 1.6), 153.6, 153.6, PixelFormats.Pbgra32); bitmap.Render(page);
+            var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var file = File.Create(Path.Combine(to, Words.Language + "-" + name + ".png"))) png.Save(file);
+            page.Children.Clear();
+        }
+
+        /// <summary>Labels on one line that got less room than they need, or stand outside the window.</summary>
+        private static void Cut(DependencyObject part, FrameworkElement window, double width, string where, List<string> cut)
+        {
+            if (part is UIElement e && e.Visibility != Visibility.Visible) return;
+            if (part is TextBlock t && t.Text.Length > 0 && t.TextTrimming == TextTrimming.None)
+            {
+                var alone = new TextBlock { Text = t.Text, FontFamily = t.FontFamily, FontSize = t.FontSize, FontWeight = t.FontWeight, Language = t.Language, Style = null, TextWrapping = TextWrapping.NoWrap };
+                alone.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                if (t.TextWrapping == TextWrapping.NoWrap && alone.DesiredSize.Width > t.ActualWidth + 1.5) cut.Add(where + ": no room for: " + t.Text);
+                var box = t.TransformToAncestor(window).TransformBounds(new Rect(0, 0, t.ActualWidth, t.ActualHeight));
+                if (box.Left < -1 || box.Right > width + 1) cut.Add(where + ": outside the window: " + t.Text);
+            }
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++) Cut(VisualTreeHelper.GetChild(part, i), window, width, where, cut);
         }
 
         /// <summary>Invented snippets, as if two other apps on this PC held them.</summary>

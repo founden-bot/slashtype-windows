@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using static Slashtype.Words;
 
 namespace Slashtype
 {
@@ -136,12 +137,12 @@ namespace Slashtype
             var name = Path.GetFileName(path);
             try
             {
-                if (new FileInfo(path).Length > LargestFile) return new Haul { App = name, Problem = "This file is too large to be a list of snippets." };
+                if (new FileInfo(path).Length > LargestFile) return new Haul { App = name, Problem = T("This file is too large to be a list of snippets.") };
                 byte[] bytes;
                 using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { bytes = new byte[file.Length]; int at = 0, n; while (at < bytes.Length && (n = file.Read(bytes, at, bytes.Length - at)) > 0) at += n; }
                 return Parse(name, Decoded(bytes));
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return new Haul { App = name, Problem = "This file could not be opened." }; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return new Haul { App = name, Problem = T("This file could not be opened.") }; }
         }
 
         internal static string Decoded(byte[] b)
@@ -155,14 +156,14 @@ namespace Slashtype
         {
             Func<string, bool> ends = e => name.EndsWith(e, StringComparison.OrdinalIgnoreCase);
             var start = content.TrimStart();
-            if (start.Length == 0) return new Haul { App = name, Problem = "This file is empty." };
+            if (start.Length == 0) return new Haul { App = name, Problem = T("This file is empty.") };
             bool json = ends(".json") || ends(".btbackup") || start[0] == '[' || start[0] == '{';
             var h = ends(".ahk") || (!json && !ends(".csv") && !ends(".tsv") && !ends(".yml") && !ends(".yaml") && content.Split('\n').Any(l => Hotstring.IsMatch(l.TrimEnd('\r')))) ? AutoHotkey(content)
                 : ends(".yml") || ends(".yaml") || (!json && Regex.IsMatch(content, @"^matches\s*:", RegexOptions.Multiline)) ? Espanso(content)
                 : json ? FromJson(content) : FromCsv(content);
             if (h.App == null) h.App = name;
             foreach (var s in h.Snippets) s.App = h.App;
-            if (h.Problem == null && h.Snippets.Count == 0) h.Problem = h.LeftOut > 0 ? "Nothing in this file is plain text Slashtype can type." : "No snippets in this file.";
+            if (h.Problem == null && h.Snippets.Count == 0) h.Problem = h.LeftOut > 0 ? T("Nothing in this file is plain text Slashtype can type.") : T("No snippets in this file.");
             return h;
         }
 
@@ -172,7 +173,7 @@ namespace Slashtype
         {
             object data;
             try { data = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(content); }
-            catch (Exception) { return new Haul { Problem = "This file is not valid JSON." }; }
+            catch (Exception) { return new Haul { Problem = T("This file is not valid JSON.") }; }
             var root = data as Dictionary<string, object>;
             if (root != null && root.TryGetValue("combos", out var combos) && combos is object[] list)
             {
@@ -187,7 +188,7 @@ namespace Slashtype
                 return h;
             }
             var entries = data as object[] ?? (root != null && root.TryGetValue("snippets", out var s) ? s as object[] : null);
-            if (entries == null) return new Haul { Problem = "This file is not a list of snippets." };
+            if (entries == null) return new Haul { Problem = T("This file is not a list of snippets.") };
             var from = new Haul();
             foreach (var e in entries.OfType<Dictionary<string, object>>()) from.Add(Pick(e, KeywordKeys), Pick(e, NameKeys), Pick(e, TextKeys));
             return from;
@@ -317,8 +318,8 @@ namespace Slashtype
         {
             Dictionary<string, object> root;
             try { root = Yaml.Read(content) as Dictionary<string, object>; }
-            catch (Exception) { return new Haul { Problem = "This file is not valid YAML." }; }
-            if (root == null || !root.TryGetValue("matches", out var m) || !(m is List<object> matches)) return new Haul { Problem = "This YAML file holds no matches. espanso keeps them in match\\base.yml." };
+            catch (Exception) { return new Haul { Problem = T("This file is not valid YAML.") }; }
+            if (root == null || !root.TryGetValue("matches", out var m) || !(m is List<object> matches)) return new Haul { Problem = T("This YAML file holds no matches. espanso keeps them in {0}.", "match\\base.yml") };
             var global = root.TryGetValue("global_vars", out var g) && g is List<object> gl ? gl : new List<object>();
             var h = new Haul { App = "espanso" };
             foreach (var match in matches.OfType<Dictionary<string, object>>())
@@ -409,11 +410,11 @@ namespace Slashtype
         private static Haul FromCsv(string content)
         {
             var rows = Rows(content);
-            if (rows.Count == 0) return new Haul { Problem = "No snippets in this file." };
+            if (rows.Count == 0) return new Haul { Problem = T("No snippets in this file.") };
             var head = rows[0].Select(c => c.Trim().ToLowerInvariant()).ToList(); var h = new Haul();
             if (head.Any(c => KeywordKeys.Contains(c) || NameKeys.Contains(c) || TextKeys.Contains(c)))
             {
-                if (!head.Any(c => TextKeys.Contains(c))) return new Haul { Problem = "The first row names the columns, but none of them holds the text. Name one text." };
+                if (!head.Any(c => TextKeys.Contains(c))) return new Haul { Problem = T("The first row names the columns, but none of them holds the text. Name one text.") };
                 bool beeftext = head.Contains("group") && head.Contains("keyword") && head.Contains("snippet"), expander = head.Contains("abbreviation");
                 if (beeftext) h.App = "Beeftext"; else if (expander) h.App = "TextExpander";
                 Func<List<string>, string[], string> cell = (row, keys) => { foreach (var k in keys) { int at = head.IndexOf(k); if (at >= 0) return at < row.Count ? row[at] : ""; } return ""; };

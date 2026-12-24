@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
+using static Slashtype.Words;
 
 namespace Slashtype
 {
@@ -18,10 +19,10 @@ namespace Slashtype
         public string Id, Label; public uint Modifiers, Key;
         public static readonly Shortcut[] All =
         {
-            new Shortcut { Id = "ctrl-alt-slash", Label = "Ctrl + Alt + " + SlashKey(), Modifiers = 3, Key = 0xBF },
-            new Shortcut { Id = "ctrl-shift-space", Label = "Ctrl + Shift + Space", Modifiers = 6, Key = 0x20 },
-            new Shortcut { Id = "alt-shift-s", Label = "Alt + Shift + S", Modifiers = 5, Key = 0x53 },
-            new Shortcut { Id = "off", Label = "None" },
+            new Shortcut { Id = "ctrl-alt-slash", Label = T("Ctrl") + " + Alt + " + SlashKey(), Modifiers = 3, Key = 0xBF },
+            new Shortcut { Id = "ctrl-shift-space", Label = T("Ctrl") + " + " + T("Shift") + " + " + T("Space"), Modifiers = 6, Key = 0x20 },
+            new Shortcut { Id = "alt-shift-s", Label = "Alt + " + T("Shift") + " + S", Modifiers = 5, Key = 0x53 },
+            new Shortcut { Id = "off", Label = T("None") },
         };
         public static Shortcut Chosen => All.FirstOrDefault(s => s.Id == Settings.Now.Shortcut) ?? All[0];
         /// <summary>The key right of the full stop, as the person's own keyboard prints it.</summary>
@@ -68,6 +69,7 @@ namespace Slashtype
             if (args.Length > 1 && args[0] == "--self-test") return SelfTest.Run(args[1]);
             if (args.Length > 2 && args[0] == "--read-snippets") return Import.Tell(args[1], args[2]);
             if (args.Length > 1 && args[0] == "--seed" && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) return Seed(args[1]);
+            if (args.Length > 1 && args[0] == "--screens" && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) return Pictures.Screens(args[1]);
             if (args.Length > 1 && args[0] == "--pictures" && Environment.GetEnvironmentVariable("SLASHTYPE_HOME") != null) return Pictures.Make(args[1]);
 
             var who = Environment.UserName.ToLowerInvariant();
@@ -104,7 +106,7 @@ namespace Slashtype
 
         private void Begin(bool background)
         {
-            Log.Write("Slashtype " + Edition.Version + (Edition.IsStore ? " (Store)" : "") + " on " + Store.OsVersion());
+            Log.Write("Slashtype " + Edition.Version + (Edition.IsStore ? " (Store)" : "") + " on " + Store.OsVersion() + ", in " + Words.Language);
             engine = new Engine { Paused = Settings.Now.Paused };
             library = new Library(engine);
             engine.Used += (snippet, typed) => Dispatcher.BeginInvoke(new Action(() => library.Count1(snippet, typed)));
@@ -156,20 +158,20 @@ namespace Slashtype
 
         private void Menu()
         {
-            var menu = new Forms.ContextMenuStrip();
-            var find = new Forms.ToolStripMenuItem("Quick Search", null, (s, e) => OpenSearch());
+            var menu = new Forms.ContextMenuStrip { RightToLeft = RightToLeft ? Forms.RightToLeft.Yes : Forms.RightToLeft.No };
+            var find = new Forms.ToolStripMenuItem(T("Quick Search"), null, (s, e) => OpenSearch());
             if (Shortcut.Chosen.Key != 0) find.ShortcutKeyDisplayString = Shortcut.Chosen.Label.Replace(" ", "");
             menu.Items.Add(find);
-            menu.Items.Add("New snippet", null, (s, e) => { OpenWindow(false); window.OnNew(null, null); });
-            menu.Items.Add("Open Slashtype", null, (s, e) => OpenWindow(false));
-            menu.Items.Add("Settings", null, (s, e) => OpenWindow(true));
+            menu.Items.Add(T("New snippet"), null, (s, e) => { OpenWindow(false); window.OnNew(null, null); });
+            menu.Items.Add(T("Open Slashtype"), null, (s, e) => OpenWindow(false));
+            menu.Items.Add(T("Settings"), null, (s, e) => OpenWindow(true));
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(engine.Paused ? "Type my snippets again" : "Pause typing", null, (s, e) => Pause(!engine.Paused));
-            menu.Items.Add("Quit Slashtype", null, (s, e) => Leave());
+            menu.Items.Add(engine.Paused ? T("Type my snippets again") : T("Pause typing"), null, (s, e) => Pause(!engine.Paused));
+            menu.Items.Add(T("Quit Slashtype"), null, (s, e) => Leave());
             var old = tray.ContextMenuStrip;
             tray.ContextMenuStrip = menu;
             old?.Dispose();
-            tray.Text = engine.Paused ? "Slashtype (paused)" : "Slashtype";
+            tray.Text = engine.Paused ? T("Slashtype (paused)") : "Slashtype";
         }
 
         internal void Pause(bool paused) { engine.Paused = paused; Settings.Now.Paused = paused; Settings.Now.Save(); Menu(); window?.Show(window.SettingsView.IsVisible); }
@@ -201,7 +203,7 @@ namespace Slashtype
         {
             if (said || Store.Read("said.json") != null) return;
             said = true; Store.Write("said.json", new Dictionary<string, object> { ["said"] = true });
-            tray.ShowBalloonTip(6000, "Slashtype keeps typing for you", "It stays beside the clock. Click it to open your snippets again.", Forms.ToolTipIcon.None);
+            tray.ShowBalloonTip(6000, T("Slashtype keeps typing for you"), T("It stays beside the clock. Click it to open your snippets again."), Forms.ToolTipIcon.None);
         }
     }
 }

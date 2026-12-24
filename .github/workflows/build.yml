@@ -24,6 +24,8 @@ jobs:
       - id: v
         shell: bash
         run: echo "version=$(cat VERSION)" >> $GITHUB_OUTPUT
+      - name: Every sentence in every language
+        run: python scripts/words.py
       - name: Build
         run: |
           dotnet build src/Slashtype.csproj -c Release -p:Version=${{ steps.v.outputs.version }} -o out/app --nologo -v q
@@ -44,6 +46,17 @@ jobs:
           $p = Start-Process out/app/Slashtype.exe -ArgumentList '--pictures','out/pictures' -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); 'pictures took too long' }
           Get-ChildItem out/pictures -ErrorAction Ignore | Select-Object Name, Length
+      - name: Screens in every language
+        shell: pwsh
+        run: |
+          $all = foreach ($l in @('en') + @(Get-ChildItem words/*.json | ForEach-Object BaseName)) {
+            $env:SLASHTYPE_LANGUAGE = $l; $env:SLASHTYPE_HOME = "$PWD\out\homes\$l"
+            Start-Process out/app/Slashtype.exe -ArgumentList '--screens','out/screens' -PassThru
+          }
+          $end = (Get-Date).AddSeconds(100); foreach ($p in $all) { $left = [int]($end - (Get-Date)).TotalMilliseconds; if ($left -lt 1 -or -not $p.WaitForExit($left)) { $p.Kill() } }
+          "$(@(Get-ChildItem out/screens/*.txt).Count) languages drawn"
+          Get-ChildItem out/screens/*.txt | ForEach-Object { $n = $_.BaseName; Get-Content $_ | ForEach-Object { "$n $_" } }
+          Compress-Archive out/screens/* out/screens.zip
       - name: Installer
         run: |
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -56,7 +69,7 @@ jobs:
         run: |
           sed -i 's/\r$//' scripts/release.sh
           (cd out && 7z a -bso0 kit.zip app live test.msix test.cer)
-          bash scripts/release.sh out/Slashtype-Setup-*.exe out/Slashtype-*.msix out/kit.zip out/rules.txt out/pictures/*.png
+          bash scripts/release.sh out/Slashtype-Setup-*.exe out/Slashtype-*.msix out/kit.zip out/rules.txt out/screens.zip out/pictures/*.png
   live:
     needs: build
     if: inputs.live

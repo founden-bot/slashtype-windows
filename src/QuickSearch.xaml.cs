@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using static Slashtype.Words;
 
 namespace Slashtype
 {
@@ -22,6 +23,7 @@ namespace Slashtype
         {
             this.library = library; this.engine = engine;
             InitializeComponent();
+            Into(this);
             Deactivated += (s, e) =>
             {
                 if (!IsVisible) return;
@@ -72,7 +74,7 @@ namespace Slashtype
             var rows = SnippetSearch.Find(Query.Text, library.All).Take(60).Select(s => new Row { Snippet = s }).ToList();
             List.ItemsSource = rows;
             if (rows.Count > 0) { List.SelectedIndex = 0; List.ScrollIntoView(rows[0]); }
-            Foot.Text = rows.Count > 0 ? "Enter puts it in    Ctrl+Enter copies it    Esc closes" : library.Count == 0 ? "No snippets yet. Esc closes." : "No snippet matches. Esc closes.";
+            Foot.Text = string.Join("    ", rows.Count > 0 ? new[] { T("Enter puts it in"), T("Ctrl+Enter copies it"), T("Esc closes") } : new[] { library.Count == 0 ? T("No snippets yet.") : T("No snippet matches."), T("Esc closes") });
         }
 
         private void OnQuery(object sender, TextChangedEventArgs e) => Fill();

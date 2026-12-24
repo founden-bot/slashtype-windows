@@ -37,6 +37,7 @@ namespace Slashtype
 
         public static int Run(string file)
         {
+            Words.Use("en");
             string[] k = { "/sig", "/mo", "/monitor", "/src", ";;", "addr" };
             Is("expands on the last character", Typed("Hi /sig there", k), "Hi [/sig] there");
             Is("at the start", Typed("/sig", k), "[/sig]");
@@ -118,6 +119,23 @@ namespace Slashtype
             Store.Remove("selftest.dat");
             Is("one PC, one hash", Store.MachineHash() == Store.MachineHash() && Store.MachineHash().Length == 64, true);
             Is("Windows' name", Store.OsVersion().StartsWith("Windows"), true);
+
+            Is("language: Austria", Words.Match("de-AT"), "de"); Is("language: Brazil", Words.Match("pt-BR"), "pt-BR"); Is("language: Portugal", Words.Match("pt-PT"), "pt-PT");
+            Is("language: Taiwan", Words.Match("zh-TW"), "zh-Hant"); Is("language: China", Words.Match("zh-CN"), "zh-Hans"); Is("language: Norway", Words.Match("nn-NO"), "nb"); Is("language: one we do not speak", Words.Match("is-IS"), "en");
+            foreach (var language in Words.Languages)
+            {
+                Words.Use(language);
+                Is(language + ": in use", Words.Language, language);
+                Is(language + ": says Save", Words.T("Save").Length > 0 && (Words.T("Snippets") != "Snippets" || language == "it" || language == "nb"), true);
+                Is(language + ": three first snippets", Words.Starters.Select(s => s.Keyword).Distinct().Count(), 3);
+                foreach (var s in Words.Starters)
+                {
+                    Is(language + ": " + s.Keyword + " is a good snippet", Rules.Problem(s.Keyword, s.Name, s.Text), null);
+                    Is(language + ": " + s.Keyword + " expands", Typed("x " + s.Keyword, Words.Starters.Select(o => o.Keyword).ToArray()), "x [" + s.Keyword + "]");
+                }
+            }
+            Words.Use("he"); Is("a keyword inside Hebrew", Words.T("Delete {0}?", "/sig").Contains("\u200E/sig\u200E"), true);
+            Words.Use("en");
 
             report.Insert(0, passed + " of " + (passed + failed) + " passed on " + Store.OsVersion() + Environment.NewLine);
             File.WriteAllText(file, report.ToString());
