@@ -48,9 +48,9 @@ namespace Slashtype
             this.library = library; this.engine = engine;
             InitializeComponent();
             Into(this);
-            foreach (var (label, token) in new[] { (T("Date"), "{date}"), (T("Time"), "{time}"), (T("Clipboard"), "{clipboard}"), (T("Cursor"), "{cursor}") })
+            foreach (var (label, token) in new[] { (T("Date"), "{date}"), (T("Time"), "{time}"), (T("Clipboard"), "{clipboard}"), (T("Cursor"), "{cursor}"), (T("[name]"), T("[name]")) })
             {
-                var chip = new Button { Content = label, Style = (Style)FindResource("Quiet"), Padding = new Thickness(9, 3, 9, 3), FontSize = 12.5, Margin = new Thickness(6, 2, 0, 2), ToolTip = null };
+                var chip = new Button { Content = label, Style = (Style)FindResource("Quiet"), Padding = new Thickness(9, 3, 9, 3), FontSize = 12.5, Margin = new Thickness(6, 2, 0, 2), ToolTip = token[0] == '[' ? T("Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.") : null };
                 chip.Click += (s, e) => { int at = TextBody.SelectionStart; TextBody.SelectedText = token; TextBody.Select(at + token.Length, 0); TextBody.Focus(); };
                 System.Windows.Automation.AutomationProperties.SetName(chip, T("Insert: {0}", label));
                 Chips.Children.Add(chip);

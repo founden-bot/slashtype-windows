@@ -47,6 +47,8 @@
  "Time": "เวลา",
  "Clipboard": "คลิปบอร์ด",
  "Cursor": "เคอร์เซอร์",
+ "[name]": "[ชื่อ]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "ใส่ส่วนที่เปลี่ยนไว้ในวงเล็บเหลี่ยม เช่น [ชื่อ] ส่วนนั้นจะถูกเลือกไว้ให้คุณพิมพ์ทับ แล้วกด Tab เพื่อไปส่วนถัดไป",
  "Insert: {0}": "แทรก: {0}",
  "{0} of {1} snippets": "ข้อความ {0}/{1} รายการ",
  "1 snippet": "ข้อความ 1 รายการ",

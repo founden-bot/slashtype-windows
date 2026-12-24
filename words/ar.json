@@ -47,6 +47,8 @@
  "Time": "الوقت",
  "Clipboard": "الحافظة",
  "Cursor": "المؤشر",
+ "[name]": "[الاسم]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "ضع ما يتغيّر بين قوسين معقوفين، مثل [الاسم]: سيُحدَّد لتكتب مكانه، ومفتاح Tab ينقلك إلى التالي.",
  "Insert: {0}": "إدراج: {0}",
  "{0} of {1} snippets": "النصوص الجاهزة: {0} من {1}",
  "1 snippet": "نص جاهز واحد",

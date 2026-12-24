@@ -47,6 +47,8 @@
  "Time": "时间",
  "Clipboard": "剪贴板",
  "Cursor": "光标",
+ "[name]": "[姓名]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "会变的内容放在方括号里，例如 [姓名]：它会被选中，直接输入即可，按 Tab 跳到下一处。",
  "Insert: {0}": "插入：{0}",
  "{0} of {1} snippets": "{0}/{1} 条快捷短语",
  "1 snippet": "1 条快捷短语",

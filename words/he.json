@@ -47,6 +47,8 @@
  "Time": "שעה",
  "Clipboard": "לוח",
  "Cursor": "סמן",
+ "[name]": "[שם]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "שימו את מה שמשתנה בסוגריים מרובעים, כמו [שם]: הוא מסומן כדי שתקלידו במקומו, ו-Tab עובר לבא.",
  "Insert: {0}": "הוספה: {0}",
  "{0} of {1} snippets": "{0} מתוך {1} תבניות",
  "1 snippet": "תבנית אחת",

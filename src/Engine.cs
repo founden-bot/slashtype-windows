@@ -30,6 +30,7 @@ namespace Slashtype
         private class Job { }
         private sealed class Expansion : Job { public Matcher.Match Match; public Key Trigger; public bool Passed; }
         private sealed class Insertion : Job { public Snippet Snippet; public IntPtr Into; }
+        private sealed class NextBlank : Job { public Key Tab; }
 
         private readonly object gate = new object();
         private readonly Matcher matcher = new Matcher();
@@ -71,6 +72,11 @@ namespace Slashtype
             if (hookThread != 0) Native.PostThreadMessage(hookThread, 0x12, IntPtr.Zero, IntPtr.Zero);
             clipboard.GiveBackNow();
         }
+
+        /// <summary>A snippet with blanks went in and the person is filling them in (Blanks.cs): Tab and Escape are Slashtype's
+        /// as long as this is not null. Under the gate.</summary>
+        private BlankRun run;
+        private enum Meaning { Ordinary, Next, Leave }
 
         private bool opening; private int openingSince;
         /// <summary>From the search shortcut until its panel has the keyboard, keys wait: what is typed right after the
@@ -147,6 +153,7 @@ namespace Slashtype
                         {
                             ThreadPool.QueueUserWorkItem(_ => Log.Write("this PC was too busy to keep a key back"));
                             if (opening || holding) return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+                            if (Means(key) != Meaning.Ordinary) run = null; // the app has this Tab: it went on by itself
                             // The app has the keyword's last key too: it is erased with the rest. A key that only ends a keyword stays.
                             var passed = Read(key);
                             if (passed.Expands && passed.Replay) matcher.Reset();
@@ -160,6 +167,9 @@ namespace Slashtype
                             return (IntPtr)1;
                         }
                         if (holding) { held.Enqueue(key); return (IntPtr)1; }
+                        var meaning = Means(key);
+                        if (meaning == Meaning.Next) { holding = true; jobs.Add(new NextBlank { Tab = key }); return (IntPtr)1; }
+                        if (meaning == Meaning.Leave) return (IntPtr)1;
                         var match = Read(key);
                         if (match.Expands) { holding = true; jobs.Add(new Expansion { Match = match, Trigger = key }); return (IntPtr)1; }
                     }
@@ -168,6 +178,25 @@ namespace Slashtype
             return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
         }
 
+        /// <summary>What a key is while the blanks of a snippet are being filled in. Under the gate.</summary>
+        private Meaning Means(Key key)
+        {
+            if (run == null || key.Up || IsModifier(key.Vk)) return Meaning.Ordinary;
+            var front = Native.GetForegroundWindow();
+            // The person paused Slashtype, went to another window or clicked: the blanks left stay as they are.
+            if (Paused || front != window || Clicked()) { run = null; window = front; matcher.Reset(); dead = '\0'; return Meaning.Ordinary; }
+            bool ctrl = Native.Down(Native.VK_CONTROL), alt = Native.Down(Native.VK_MENU), shift = Native.Down(Native.VK_SHIFT), win = Native.Down(Native.VK_LWIN) || Native.Down(Native.VK_RWIN);
+            bool plain = !ctrl && !alt && !shift && !win;
+            if (plain && key.Vk == Native.VK_TAB) return Meaning.Next;
+            if (plain && key.Vk == Native.VK_ESCAPE) { run = null; matcher.Reset(); dead = '\0'; return Meaning.Leave; }
+            bool moves = key.Vk == Native.VK_TAB || key.Vk == Native.VK_ESCAPE || key.Vk == Native.VK_RETURN || (key.Vk >= Native.VK_PRIOR && key.Vk <= Native.VK_DOWN);
+            bool copies = ctrl && !alt && (key.Vk == 0x43 || key.Vk == Native.VK_V);
+            if (moves || (!copies && (win || ctrl != alt))) run = null; // Ctrl and Alt together are AltGr, which types
+            return Meaning.Ordinary;
+        }
+
+        private static bool Clicked() => ((Native.GetAsyncKeyState(1) | Native.GetAsyncKeyState(2) | Native.GetAsyncKeyState(4)) & 1) != 0;
+
         /// <summary>One key, as the app in front is about to get it. Under the gate.</summary>
         private Matcher.Match Read(Key key)
         {
@@ -175,7 +204,7 @@ namespace Slashtype
             ushort vk = key.Vk;
             if (key.Up || (vk >= Native.VK_SHIFT && vk <= Native.VK_CAPITAL) || (vk >= Native.VK_LSHIFT && vk <= Native.VK_RMENU) || vk == Native.VK_NUMLOCK || vk == Native.VK_SCROLL) return none;
             var front = Native.GetForegroundWindow();
-            bool clicked = ((Native.GetAsyncKeyState(1) | Native.GetAsyncKeyState(2) | Native.GetAsyncKeyState(4)) & 1) != 0;
+            bool clicked = Clicked();
             // Editing speaks of Slashtype's own windows only: whatever they say, another app in front always expands.
             bool rest = Paused || (Editing && Native.IsOwn(front));
             if (rest || front != window || clicked) { window = front; matcher.Reset(); dead = '\0'; if (rest) return none; }
@@ -241,6 +270,7 @@ namespace Slashtype
                     lock (gate) holding = true;
                     if (job is Expansion e) Expand(e.Match, e.Trigger, e.Passed);
                     else if (job is Insertion i) InsertNow(i);
+                    else if (job is NextBlank n) GoOn(n.Tab);
                 }
                 catch (Exception error) { Log.Write("a snippet could not go in: " + error.GetType().Name); }
                 Drain();
@@ -252,15 +282,18 @@ namespace Slashtype
         {
             while (true)
             {
-                Key key; Matcher.Match match; bool accent;
+                Key key; Matcher.Match match; bool accent; Meaning meaning;
                 Linger();
                 lock (gate)
                 {
                     if (held.Count == 0) { holding = false; return; }
                     key = held.Dequeue();
                     accent = dead != '\0';
-                    match = Read(key);
+                    meaning = Means(key);
+                    match = meaning == Meaning.Ordinary ? Read(key) : default;
                 }
+                if (meaning == Meaning.Leave) continue;
+                if (meaning == Meaning.Next) { try { GoOn(key); } catch (Exception error) { Log.Write("the next blank: " + error.GetType().Name); } continue; }
                 if (!match.Expands)
                 {
                     bool modifier = IsModifier(key.Vk);
@@ -324,10 +357,10 @@ namespace Slashtype
             if (snippet != null && Composing(Native.GetForegroundWindow())) { lock (gate) matcher.Reset(); snippet = null; }
             if (snippet == null) { if (!passed) Send(new List<Native.INPUT> { Again(trigger) }); return; }
             int erase = match.Erase == 0 ? 0 : new StringInfo(match.Keyword.Substring(0, match.Erase)).LengthInTextElements;
-            var text = Put(snippet, erase, match.Keyword.Substring(0, match.Erase));
+            var text = Put(snippet, erase, match.Keyword.Substring(0, match.Erase), match.Replay ? trigger : (Key?)null, out bool selected, out bool replayed);
             char? last = text.Length > 0 ? text[text.Length - 1] : (char?)null;
-            lock (gate) matcher.Expanded(last);
-            if (match.Replay)
+            lock (gate) { if (selected) matcher.Reset(); else matcher.Expanded(replayed ? ' ' : last); }
+            if (match.Replay && !replayed)
             {
                 PassOn(trigger);
                 lock (gate) matcher.Expanded(' ');
@@ -354,26 +387,107 @@ namespace Slashtype
                 for (int i = 0; i < 40 && Native.GetForegroundWindow() != job.Into; i++) Thread.Sleep(10);
                 Thread.Sleep(40); // the app puts its text cursor back
             }
-            Put(job.Snippet, 0, "");
+            lock (gate) run = null;
+            Put(job.Snippet, 0, "", null, out _, out _);
             lock (gate) matcher.Reset();
             Used?.Invoke(job.Snippet, false);
         }
 
-        private string Put(Snippet snippet, int erase, string keyword)
+        /// <summary>Selects the first blank of the snippet that just went in, once the app has it. False when it has none, or
+        /// the app does not say where its text stands: the cursor then stays where it is.</summary>
+        private bool FillIn(Placeholders.Filled filled, string typedAgain, BlankRun around, IntPtr front, IntPtr late)
         {
+            var text = filled.Text + typedAgain; int after = filled.After > 0 ? filled.After + typedAgain.Length : 0;
+            BlankRun next = around;
+            bool selected = false;
+            if (filled.Blanks.Count > 0)
+            {
+                if (late != IntPtr.Zero) Thread.Sleep(Late);
+                var first = filled.Blanks[0]; Native.GetWindowThreadProcessId(front, out uint pid);
+                int began = Environment.TickCount; TextField.Answer answer;
+                do
+                {
+                    answer = TextField.First(text.Substring(first.At, first.Length), text.Substring(first.End));
+                    if (answer == TextField.Answer.Done) { selected = true; break; }
+                    // An app that said nothing before is not waited for again; a browser gets ready when it is first asked.
+                    if (answer == TextField.Answer.Silent && pid == silent) break;
+                    Thread.Sleep(15);
+                }
+                while (unchecked(Environment.TickCount - began) < (answer == TextField.Answer.Silent ? 1500 : 900) && Native.GetForegroundWindow() == front);
+                if (answer == TextField.Answer.Silent) silent = pid; else if (pid == silent) silent = 0;
+                if (selected)
+                {
+                    next = new BlankRun(text, filled.Blanks, after);
+                    if (around != null) next.Then(around, text.Substring(filled.Blanks[filled.Blanks.Count - 1].End));
+                }
+                else Log.Write("the first of " + filled.Blanks.Count + " blanks was not found in the app (" + answer + ")");
+            }
+            if (!selected && around != null) around.Shift(text.Substring(text.Length - after));
+            lock (gate) { run = next != null && next.Steps.Count > 0 ? next : null; window = Native.GetForegroundWindow(); }
+            return selected;
+        }
+        private uint silent;
+
+        /// <summary>Tab: on to the next blank, or past the last one; with none to go to, the Tab is the app's.</summary>
+        private void GoOn(Key tab)
+        {
+            BlankRun now; lock (gate) now = run;
+            var front = Native.GetForegroundWindow(); bool there = false;
+            if (now != null && !Composing(front))
+            {
+                // The last letters typed into the blank must be in the app before its cursor is asked for.
+                int quiet = Native.LateField(front) == IntPtr.Zero ? 70 : Settle + Late;
+                Thread.Sleep(quiet);
+                for (int i = 0; i < 12 && !there; i++)
+                {
+                    var answer = TextField.Next(now.Steps[0]);
+                    there = answer == TextField.Answer.Done;
+                    if (answer == TextField.Answer.Silent) break;
+                    if (!there) Thread.Sleep(20);
+                }
+            }
+            lock (gate)
+            {
+                matcher.Reset(); dead = '\0';
+                if (there) now.Steps.RemoveAt(0);
+                if (!there || now.Steps.Count == 0) run = null;
+            }
+            if (!there) Send(new List<Native.INPUT> { Again(tab) });
+        }
+
+        /// <summary>Windows of a command line, where a selection is not what typing replaces.</summary>
+        private static bool IsTerminal(IntPtr front, string app)
+        {
+            var name = new StringBuilder(64); Native.GetClassName(front, name, 64);
+            return name.ToString() == "ConsoleWindowClass" || name.ToString() == "CASCADIA_HOSTING_WINDOW_CLASS" || ShiftInsert.Contains(app);
+        }
+
+        private string Put(Snippet snippet, int erase, string keyword, Key? again, out bool selected, out bool replayed)
+        {
+            BlankRun around; lock (gate) { around = run; run = null; }
+            selected = replayed = false;
             var copied = Placeholders.NeedsClipboard(snippet.Text) ? clipboard.Text() : "";
             var filled = Placeholders.Fill(snippet.Text.Replace("\r\n", "\n"), DateTime.Now, copied, CultureInfo.CurrentCulture);
             var text = filled.Text;
             var front = Native.GetForegroundWindow();
             var app = Native.ProcessName(front);
             var late = Native.LateField(front);
-            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, filled.CursorBack)) { Thread.Sleep(Late); return text; }
+            bool remote = Remote.Contains(app), number = IsNumber(text);
+            bool blanks = filled.Blanks.Count > 0 && !remote && !IsTerminal(front, app);
+            if (!blanks) filled.Blanks.Clear();
+            if (late != IntPtr.Zero && NotepadField.Put(late, keyword, text, blanks ? 0 : filled.CursorBack))
+            {
+                Thread.Sleep(Late);
+                var after = blanks ? TypeAgain(again, front, out replayed) : "";
+                selected = FillIn(filled, after, around, front, late);
+                if (blanks && !selected) GoBack(filled, after);
+                return text;
+            }
             var modifiers = HeldModifiers();
             var start = new List<Native.INPUT>();
             foreach (var m in modifiers) start.Add(Press(m, true));
             for (int i = 0; i < erase; i++) { start.Add(Press(Native.VK_BACK, false)); start.Add(Press(Native.VK_BACK, true)); }
 
-            bool remote = Remote.Contains(app), number = IsNumber(text);
             // There the keyword's last letters can still be on their way when a Backspace is already carried out.
             if (late != IntPtr.Zero && erase > 0) Thread.Sleep(40);
             if (start.Count > 0) Send(start);
@@ -409,11 +523,32 @@ namespace Slashtype
                 else Log.Write("the app has not read the snippet in time" + (Native.GetForegroundWindow() == front ? "" : ", another window came in front"));
                 clipboard.GiveBackIn(early ? 3000 : taken ? 400 : 10_000);
             }
+            var typedAgain = blanks ? TypeAgain(again, front, out replayed) : "";
+            if (blanks || around != null) selected = FillIn(filled, typedAgain, around, front, late);
+            if (!selected) GoBack(filled, typedAgain);
             var end = new List<Native.INPUT>();
-            for (int i = 0; i < filled.CursorBack; i++) { end.Add(Press(Native.VK_LEFT, false)); end.Add(Press(Native.VK_LEFT, true)); }
             foreach (var m in modifiers) end.Add(Press(m, false)); // still held: its release is among the keys that waited
             if (end.Count > 0) Send(end);
             return text;
+        }
+
+        /// <summary>The key that ended the keyword, typed behind the snippet before its first blank is selected. Returns its text.</summary>
+        private string TypeAgain(Key? again, IntPtr front, out bool replayed)
+        {
+            replayed = again != null;
+            if (again == null) return "";
+            var text = again.Value.Vk == Native.VK_PACKET ? ((char)again.Value.Scan).ToString() : Translate(again.Value, false, false, front, out _);
+            PassOn(again.Value);
+            return text.Replace('\r', '\n');
+        }
+
+        /// <summary>The cursor goes back to {cursor}.</summary>
+        private static void GoBack(Placeholders.Filled filled, string typedAgain)
+        {
+            if (filled.CursorBack == 0) return;
+            var keys = new List<Native.INPUT>();
+            for (int i = 0; i < filled.CursorBack + typedAgain.Length; i++) { keys.Add(Press(Native.VK_LEFT, false)); keys.Add(Press(Native.VK_LEFT, true)); }
+            Send(keys);
         }
 
         /// <summary>Another program may be reading the clipboard at this very moment: it is asked for again before typing.</summary>

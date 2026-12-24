@@ -47,6 +47,8 @@
  "Time": "Uhrzeit",
  "Clipboard": "Zwischenablage",
  "Cursor": "Cursor",
+ "[name]": "[Name]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Was sich ändert, steht in eckigen Klammern, etwa [Name]: Es ist markiert und du tippst darüber, Tab springt zum nächsten.",
  "Insert: {0}": "Einfügen: {0}",
  "{0} of {1} snippets": "{0} von {1} Texten",
  "1 snippet": "1 Text",

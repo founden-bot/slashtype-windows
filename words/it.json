@@ -47,6 +47,8 @@
  "Time": "Ora",
  "Clipboard": "Appunti",
  "Cursor": "Cursore",
+ "[name]": "[nome]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Metti ciò che cambia tra parentesi quadre, come [nome]: viene selezionato, ci scrivi sopra e Tab passa al successivo.",
  "Insert: {0}": "Inserisci: {0}",
  "{0} of {1} snippets": "{0} di {1} testi",
  "1 snippet": "1 testo",

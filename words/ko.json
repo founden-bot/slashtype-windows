@@ -47,6 +47,8 @@
  "Time": "시간",
  "Clipboard": "클립보드",
  "Cursor": "커서",
+ "[name]": "[이름]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "바뀌는 부분은 [이름]처럼 대괄호로 묶으세요. 선택된 채로 들어가니 바로 입력하고, Tab으로 다음으로 넘어가요.",
  "Insert: {0}": "넣기: {0}",
  "{0} of {1} snippets": "상용구 {0}/{1}개",
  "1 snippet": "상용구 1개",

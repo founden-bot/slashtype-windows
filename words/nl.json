@@ -47,6 +47,8 @@
  "Time": "Tijd",
  "Clipboard": "Klembord",
  "Cursor": "Cursor",
+ "[name]": "[naam]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Zet wat verandert tussen vierkante haken, zoals [naam]: het staat geselecteerd, je typt eroverheen en Tab gaat naar het volgende.",
  "Insert: {0}": "Invoegen: {0}",
  "{0} of {1} snippets": "{0} van {1} teksten",
  "1 snippet": "1 tekst",

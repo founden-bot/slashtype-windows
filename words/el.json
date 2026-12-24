@@ -47,6 +47,8 @@
  "Time": "Ώρα",
  "Clipboard": "Πρόχειρο",
  "Cursor": "Κέρσορας",
+ "[name]": "[όνομα]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Βάλτε ό,τι αλλάζει σε αγκύλες, όπως [όνομα]: επιλέγεται για να γράψετε από πάνω και το Tab πάει στο επόμενο.",
  "Insert: {0}": "Εισαγωγή: {0}",
  "{0} of {1} snippets": "{0} από {1} πρότυπα",
  "1 snippet": "1 πρότυπο",
