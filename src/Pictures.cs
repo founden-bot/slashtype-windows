@@ -102,6 +102,12 @@ namespace Slashtype
                 if (t.TextWrapping == TextWrapping.NoWrap && alone.DesiredSize.Width > t.ActualWidth + 1.5) cut.Add(where + ": no room for: " + t.Text);
                 var box = t.TransformToAncestor(window).TransformBounds(new Rect(0, 0, t.ActualWidth, t.ActualHeight));
                 if (box.Left < -1 || box.Right > width + 1) cut.Add(where + ": outside the window: " + t.Text);
+                DependencyObject up = t; while (up != null && !(up is System.Windows.Controls.Primitives.ButtonBase)) up = VisualTreeHelper.GetParent(up);
+                if (up is Control button)
+                {
+                    var inside = t.TransformToAncestor(button).TransformBounds(new Rect(0, 0, t.ActualWidth, t.ActualHeight));
+                    if (inside.Left < button.Padding.Left - 1 || inside.Right > button.ActualWidth - button.Padding.Right + 1 || inside.Top < -1 || inside.Bottom > button.ActualHeight + 1) cut.Add(where + ": cut by its button: " + t.Text);
+                }
             }
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++) Cut(VisualTreeHelper.GetChild(part, i), window, width, where, cut);
         }

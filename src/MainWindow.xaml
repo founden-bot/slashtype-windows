@@ -59,7 +59,7 @@
       <TextBlock x:Name="ImportLine" Grid.Row="1" Style="{StaticResource M}" Margin="0,8,0,12" MaxWidth="560" HorizontalAlignment="Left"/>
       <StackPanel Grid.Row="2" Margin="-8,0,0,6">
         <CheckBox x:Name="ImportAll" Style="{StaticResource Check}" Click="OnImportAll" HorizontalAlignment="Left"/>
-        <CheckBox x:Name="ImportSlash" Style="{StaticResource Check}" Click="OnImportSlash" HorizontalAlignment="Left"/>
+        <CheckBox x:Name="ImportSlash" Style="{StaticResource Check}" Click="OnImportSlash" HorizontalAlignment="Left"><TextBlock x:Name="ImportSlashWords" FontSize="13.5" TextWrapping="Wrap"/></CheckBox>
       </StackPanel>
       <ListBox x:Name="ImportList" Grid.Row="3" Margin="-8,0,0,0" BorderThickness="0" Background="Transparent" ItemTemplate="{StaticResource Coming}" ItemContainerStyle="{StaticResource Bare}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Snippets found"/>
       <StackPanel Grid.Row="4" Margin="0,14,0,0">

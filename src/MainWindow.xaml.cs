@@ -216,7 +216,7 @@ namespace Slashtype
             ImportAll.Visibility = ImportList.Visibility = ImportGo.Visibility = found ? Visibility.Visible : Visibility.Collapsed;
             ImportSlash.Visibility = coming.Any(c => c.App == "AutoHotkey" && Import.IsPlain(c.Found.Keyword)) ? Visibility.Visible : Visibility.Collapsed;
             ImportAll.IsChecked = chosen == coming.Count; ImportAll.Content = T("{0} of {1} chosen", chosen, coming.Count);
-            ImportSlash.Content = T("Put a / before AutoHotkey's plain words, so they never go off inside a longer word");
+            ImportSlashWords.Text = T("Put a / before AutoHotkey's plain words, so they never go off inside a longer word"); System.Windows.Automation.AutomationProperties.SetName(ImportSlash, ImportSlashWords.Text);
             ImportGo.Content = T("Bring over {0}", fit); ImportGo.IsEnabled = fit > 0;
             bool tooMany = found && chosen > room;
             ImportRoom.Visibility = tooMany ? Visibility.Visible : Visibility.Collapsed;

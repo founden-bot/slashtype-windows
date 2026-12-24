@@ -19,9 +19,9 @@ namespace Slashtype
         public string Id, Label; public uint Modifiers, Key;
         public static readonly Shortcut[] All =
         {
-            new Shortcut { Id = "ctrl-alt-slash", Label = T("Ctrl") + " + Alt + " + SlashKey(), Modifiers = 3, Key = 0xBF },
-            new Shortcut { Id = "ctrl-shift-space", Label = T("Ctrl") + " + " + T("Shift") + " + " + T("Space"), Modifiers = 6, Key = 0x20 },
-            new Shortcut { Id = "alt-shift-s", Label = "Alt + " + T("Shift") + " + S", Modifiers = 5, Key = 0x53 },
+            new Shortcut { Id = "ctrl-alt-slash", Label = Apart(T("Ctrl") + " + Alt + " + SlashKey()), Modifiers = 3, Key = 0xBF },
+            new Shortcut { Id = "ctrl-shift-space", Label = Apart(T("Ctrl") + " + " + T("Shift") + " + " + T("Space")), Modifiers = 6, Key = 0x20 },
+            new Shortcut { Id = "alt-shift-s", Label = Apart("Alt + " + T("Shift") + " + S"), Modifiers = 5, Key = 0x53 },
             new Shortcut { Id = "off", Label = T("None") },
         };
         public static Shortcut Chosen => All.FirstOrDefault(s => s.Id == Settings.Now.Shortcut) ?? All[0];
