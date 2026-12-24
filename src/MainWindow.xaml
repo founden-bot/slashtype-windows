@@ -80,7 +80,7 @@
         <TextBlock x:Name="AccountLine" Style="{StaticResource M}" Margin="0,4,0,10"/>
         <StackPanel x:Name="PairingBox" Visibility="Collapsed" Margin="0,0,0,10">
           <Border Background="{StaticResource Side}" CornerRadius="10" Padding="16" HorizontalAlignment="Left">
-            <StackPanel><TextBlock Text="Your browser is open on a page with this code" Style="{StaticResource M}"/>
+            <StackPanel><TextBlock Text="Type this code on the page that opened in your browser" Style="{StaticResource M}"/>
               <TextBlock x:Name="CodeText" FontFamily="{StaticResource Mono}" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,6"/>
               <TextBlock Text="Sign in or sign up there and connect this PC. This window follows by itself." Style="{StaticResource M}"/></StackPanel>
           </Border>
