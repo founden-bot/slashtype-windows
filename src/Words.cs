@@ -31,11 +31,11 @@ namespace Slashtype
         static Words()
         {
             var asked = Environment.GetEnvironmentVariable("SLASHTYPE_LANGUAGE");
-            Use(Match(string.IsNullOrEmpty(asked) ? CultureInfo.CurrentUICulture.Name : asked));
+            Use(For(string.IsNullOrEmpty(asked) ? CultureInfo.CurrentUICulture.Name : asked));
         }
 
         /// <summary>The file for a language as Windows names it: de-AT is de, zh-HK is zh-Hant, nn-NO is nb; en when there is none.</summary>
-        internal static string Match(string windows)
+        internal static string For(string windows)
         {
             var parts = windows.Split('-', '_'); var language = parts[0].ToLowerInvariant();
             if (language == "zh") return parts.Skip(1).Any(p => new[] { "hant", "tw", "hk", "mo" }.Contains(p.ToLowerInvariant())) ? "zh-Hant" : "zh-Hans";

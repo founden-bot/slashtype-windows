@@ -9,13 +9,16 @@ scoop bucket add slashtype https://github.com/founden-bot/slashtype-windows
 scoop install slashtype/slashtype
 ```
 
-It works without an account for 20 snippets. Windows 10 (1903) or later, x64 and Arm.
+It works without an account for 20 snippets, and speaks the language of your Windows (29 of them). Windows 10 (1903) or later, x64 and Arm.
+
+The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows) and [Japanese](https://slashtype.co/ja/windows-teikeibun).
 
 **Coming from another app**: the first time it opens, it finds the snippets you have in [Beeftext](https://slashtype.co/beeftext-alternative), [AutoHotkey](https://slashtype.co/autohotkey-hotstrings) (`::btw::by the way`) or espanso, and brings over the ones you tick. It only reads those apps' files, and sends nothing. [TextExpander](https://slashtype.co/textexpander-windows-alternative), aText, Raycast and CSV exports come in as a file, in Settings.
 
 ## The source
 
 - `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Library.cs` keeps and syncs the snippets, `Import.cs` reads the other apps' files.
+- `words/`: what the app says, one file per language. The English sentence is the key (`Words.cs`); `scripts/words.py`, which every build runs, refuses a language that misses one. `SLASHTYPE_LANGUAGE=de` starts the app in another language, and the build draws every screen in each (`screens.zip`).
 - `tests/`: types real keys into real apps (a text box, Notepad, Edge) and reads back what they hold.
 - `installer/`, `store/`: the installer and the package for the Microsoft Store.
 

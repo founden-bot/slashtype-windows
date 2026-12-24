@@ -78,6 +78,7 @@ namespace Slashtype
             var list = new List<Snippet> { new Snippet { Keyword = "/addr", Name = "Home address", Text = "1 Main St" }, new Snippet { Keyword = "/bank", Name = "Bank", Text = "address of the bank", Uses = 9 }, new Snippet { Keyword = "/cafe", Name = "Café", Text = "x" } };
             Is("search, best first", string.Join(",", SnippetSearch.Find("addr", list).Select(s => s.Keyword)), "/addr,/bank");
             Is("search without accents", SnippetSearch.Find("cafe", list).Count, 1);
+            Is("search in Japanese", string.Join(",", SnippetSearch.Find("お礼\u3000返信", new[] { new Snippet { Keyword = "/orei", Name = "お礼と返信", Text = "ありがとうございます" }, list[0] }).Select(s => s.Keyword)), "/orei");
             Is("search nothing: most used first", SnippetSearch.Find("", list)[0].Keyword, "/bank");
             Is("search two words", string.Join(",", SnippetSearch.Find("bank address", list).Select(s => s.Keyword)), "/bank");
 
@@ -120,8 +121,8 @@ namespace Slashtype
             Is("one PC, one hash", Store.MachineHash() == Store.MachineHash() && Store.MachineHash().Length == 64, true);
             Is("Windows' name", Store.OsVersion().StartsWith("Windows"), true);
 
-            Is("language: Austria", Words.Match("de-AT"), "de"); Is("language: Brazil", Words.Match("pt-BR"), "pt-BR"); Is("language: Portugal", Words.Match("pt-PT"), "pt-PT");
-            Is("language: Taiwan", Words.Match("zh-TW"), "zh-Hant"); Is("language: China", Words.Match("zh-CN"), "zh-Hans"); Is("language: Norway", Words.Match("nn-NO"), "nb"); Is("language: one we do not speak", Words.Match("is-IS"), "en");
+            Is("language: Austria", Words.For("de-AT"), "de"); Is("language: Brazil", Words.For("pt-BR"), "pt-BR"); Is("language: Portugal", Words.For("pt-PT"), "pt-PT");
+            Is("language: Taiwan", Words.For("zh-TW"), "zh-Hant"); Is("language: China", Words.For("zh-CN"), "zh-Hans"); Is("language: Norway", Words.For("nn-NO"), "nb"); Is("language: one we do not speak", Words.For("is-IS"), "en");
             foreach (var language in Words.Languages)
             {
                 Words.Use(language);

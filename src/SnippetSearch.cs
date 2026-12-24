@@ -11,7 +11,7 @@ namespace Slashtype
     {
         public static List<Snippet> Find(string query, IEnumerable<Snippet> snippets)
         {
-            var words = Fold(query ?? "").Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var words = Fold(query ?? "").Split(new[] { ' ', '\t', '\n', '\u3000' }, StringSplitOptions.RemoveEmptyEntries);
             var found = new List<KeyValuePair<int, Snippet>>();
             foreach (var s in snippets)
             {
