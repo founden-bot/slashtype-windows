@@ -338,7 +338,7 @@ namespace Slashtype
                 if (!isDead && text.Length == 1 && text[0] >= ' ' && text[0] != 127)
                 {
                     posted.Add(key.Vk);
-                    Native.PostMessage(late, 0x102, (IntPtr)text[0], (IntPtr)(1 | (int)(key.Scan << 16)));
+                    if (!NotepadField.TypeOver(late, text)) Native.PostMessage(late, 0x102, (IntPtr)text[0], (IntPtr)(1 | (int)(key.Scan << 16)));
                     letters = true; letterAt = Environment.TickCount;
                     Thread.Sleep(5);
                     return;

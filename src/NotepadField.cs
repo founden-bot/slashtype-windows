@@ -96,6 +96,15 @@ namespace Slashtype
             return text.ToString();
         }
 
+        /// <summary>Puts a letter in place of what is selected; false when nothing is. Such a letter sent as one (WM_CHAR) right
+        /// after the selection was made is lost now and then ("tress" for "stress", 25 Dec 2026).</summary>
+        internal static bool TypeOver(IntPtr field, string letter)
+        {
+            if (!Selection(field, out int from, out int to) || from == to) return false;
+            Ask(field, EM_REPLACESEL, (IntPtr)1, letter, 2, Wait, out _);
+            return true;
+        }
+
         /// <summary>Selects, and shows the place.</summary>
         internal static bool Select(IntPtr field, int from, int to)
         {
