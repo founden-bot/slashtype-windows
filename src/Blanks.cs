@@ -107,7 +107,8 @@ namespace Slashtype
     /// </summary>
     internal static class TextField
     {
-        internal enum Answer { Done, NotThere, Silent }
+        /// <summary>Refused: the place was found, but the app did not go there.</summary>
+        internal enum Answer { Done, NotThere, Silent, Refused }
 
         /// <summary>Selects the snippet's first blank: <paramref name="blank"/> and then <paramref name="after"/> stand right
         /// before the cursor.</summary>
@@ -125,14 +126,19 @@ namespace Slashtype
             }
             var pattern = Pattern(); var at = Selection(pattern);
             if (at == null) return Answer.Silent;
-            if (!IsCursor(at)) return Answer.NotThere;
+            if (!IsCursor(at))
+            {
+                // Asked before, and there by now: a browser that was just started can take a second.
+                at.GetText(blank.Length + 2, out string holds);
+                return (holds ?? "").Trim('\r', '\n') == blank ? Answer.Done : Answer.NotThere;
+            }
             foreach (int back in Blanks.Lengths(blank + after))
             {
                 at.Clone(out var place);
                 place.MoveEndpointByUnit(Start, 0, -back, out int moved);
                 if (moved != -back) continue;
                 place.MoveEndpointByRange(End, place, Start);
-                if (Holds(place, blank)) return Select(pattern, place, at) ? Answer.Done : Answer.NotThere;
+                if (Holds(place, blank)) return Select(pattern, place, at) ? Answer.Done : Answer.Refused;
             }
             return Answer.NotThere;
         });
@@ -174,7 +180,7 @@ namespace Slashtype
                     if (!Holds(place, step.Text)) continue;
                 }
                 if (!step.Selects) place.MoveEndpointByRange(Start, place, End);
-                return Select(pattern, place, at) ? Answer.Done : Answer.NotThere;
+                return Select(pattern, place, at) ? Answer.Done : Answer.Refused;
             }
             return Answer.NotThere;
         });
@@ -202,7 +208,7 @@ namespace Slashtype
         {
             place.GetText(200, out string wanted);
             if (place.Select() < 0) return false;
-            for (int i = 0; i < 60; i++)
+            for (int began = Environment.TickCount; unchecked(Environment.TickCount - began) < 900;)
             {
                 var now = Selection(pattern);
                 if (now != null)
@@ -256,7 +262,7 @@ namespace Slashtype
             var answer = Answer.Silent; var done = new ManualResetEventSlim();
             open = true;
             questions.Add(() => { try { answer = question(); } catch (Exception e) { Log.Write("the field did not answer: " + e.GetType().Name); } finally { open = false; done.Set(); } });
-            return done.Wait(1000) ? answer : Answer.Silent;
+            return done.Wait(1500) ? answer : Answer.Silent;
         }
 
         private const int Start = 0, End = 1;

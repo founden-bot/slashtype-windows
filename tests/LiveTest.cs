@@ -285,21 +285,28 @@ internal static class LiveTest
     }
 
     /// <summary>A page in Edge that says in its title what its field holds.</summary>
-    static Target Edge(bool rich, bool chrome = false)
+    static Target Edge(bool rich, string which = "msedge")
     {
-        var exe = (chrome ? new[] { @"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" }
+        bool chrome = which == "chrome", firefox = which == "firefox";
+        var exe = (firefox ? new[] { @"C:\Program Files\Mozilla Firefox\firefox.exe" } : chrome ? new[] { @"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" }
             : new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Microsoft\Edge\Application\msedge.exe" }).FirstOrDefault(File.Exists);
         if (exe == null) return null;
         var mark = rich ? "R[" : "A[";
         var page = Path.Combine(folder, rich ? "rich.html" : "area.html");
         var field = rich ? "<div id=f contenteditable style='white-space:pre-wrap;min-height:200px;border:1px solid'></div>" : "<textarea id=f rows=9 cols=70></textarea>";
         File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;const s=()=>{document.title='" + (rich ? "R" : "A") + "['+encodeURIComponent(v())+']'};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
-        Process.Start(new ProcessStartInfo(exe, "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + Path.Combine(folder, (chrome ? "chrome-" : "edge-") + rich) + "\" --app=\"file:///" + page.Replace('\\', '/') + "\"") { UseShellExecute = false });
+        var profile = Path.Combine(folder, which + "-" + rich); var url = "file:///" + page.Replace('\\', '/');
+        if (firefox)
+        {
+            Directory.CreateDirectory(profile);
+            File.WriteAllText(Path.Combine(profile, "user.js"), string.Join("\n", new[] { "browser.aboutwelcome.enabled", "browser.shell.checkDefaultBrowser", "datareporting.policy.dataSubmissionEnabled", "browser.sessionstore.resume_from_crash" }.Select(n => "user_pref(\"" + n + "\", false);")) + "\nuser_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");\nuser_pref(\"termsofuse.bypassNotification\", true);\n");
+        }
+        Process.Start(new ProcessStartInfo(exe, firefox ? "-no-remote -profile \"" + profile + "\" -new-window \"" + url + "\"" : "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + profile + "\" --app=\"" + url + "\"") { UseShellExecute = false });
         IntPtr window = IntPtr.Zero;
-        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith(mark)) window = front; else foreach (var p in Process.GetProcessesByName(chrome ? "chrome" : "msedge")) if (p.MainWindowTitle.StartsWith(mark)) window = p.MainWindowHandle; }
+        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith(mark)) window = front; else foreach (var p in Process.GetProcessesByName(which)) if (p.MainWindowTitle.StartsWith(mark)) window = p.MainWindowHandle; }
         if (window == IntPtr.Zero) return null;
         SetForegroundWindow(window); Thread.Sleep(1500);
-        return new Target { Name = (chrome ? "Chrome" : "Edge") + (rich ? "-editor (rich text)" : "-textarea"), Window = window, Clear = SelectAllDelete, Read = () => { Thread.Sleep(90); var s = Title(window); int a = s.IndexOf('['), b = s.IndexOf(']'); return a < 0 || b < a ? s : Uri.UnescapeDataString(s.Substring(a + 1, b - a - 1)).Replace('\u00a0', ' ').TrimEnd('\n'); } };
+        return new Target { Name = (firefox ? "Firefox" : chrome ? "Chrome" : "Edge") + (rich ? "-editor (rich text)" : "-textarea"), Window = window, Clear = SelectAllDelete, Read = () => { Thread.Sleep(90); var s = Title(window); int a = s.IndexOf('['), b = s.IndexOf(']'); return a < 0 || b < a ? s : Uri.UnescapeDataString(s.Substring(a + 1, b - a - 1)).Replace('\u00a0', ' ').TrimEnd('\n'); } };
     }
     static string Title(IntPtr h) { var s = new StringBuilder(4000); GetWindowText(h, s, 4000); return s.ToString(); }
 
@@ -317,7 +324,7 @@ internal static class LiveTest
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");
-        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "long", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } }, { "chrome", new Func<Target>[] { () => Edge(false, true) } }, { "chromeeditor", new Func<Target>[] { () => Edge(true, true) } } };
+        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "long", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } }, { "chrome", new Func<Target>[] { () => Edge(false, "chrome") } }, { "chromeeditor", new Func<Target>[] { () => Edge(true, "chrome") } }, { "firefox", new Func<Target>[] { () => Edge(false, "firefox") } }, { "firefoxeditor", new Func<Target>[] { () => Edge(true, "firefox") } } };
         foreach (var make in args.Length > 2 ? all[args[2].TrimEnd('2', '3', '4', '5')] : all.Values.SelectMany(a => a).ToArray())
         {
             try { // Closed before the app opens: closing it afterwards took the other window out of the front.

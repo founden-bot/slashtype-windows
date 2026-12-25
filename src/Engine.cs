@@ -404,16 +404,17 @@ namespace Slashtype
             {
                 if (late != IntPtr.Zero) Thread.Sleep(Late);
                 var first = filled.Blanks[0]; Native.GetWindowThreadProcessId(front, out uint pid);
-                int began = Environment.TickCount; TextField.Answer answer;
+                int began = Environment.TickCount; TextField.Answer answer; bool waking = IsBrowser(front);
                 do
                 {
                     answer = TextField.First(text.Substring(first.At, first.Length), text.Substring(first.End));
                     if (answer == TextField.Answer.Done) { selected = true; break; }
+                    if (answer == TextField.Answer.Refused) break;
                     // An app that said nothing before is not waited for again; a browser gets ready when it is first asked.
                     if (answer == TextField.Answer.Silent && pid == silent) break;
                     Thread.Sleep(15);
                 }
-                while (unchecked(Environment.TickCount - began) < (answer == TextField.Answer.Silent ? 1500 : 900) && Native.GetForegroundWindow() == front);
+                while (unchecked(Environment.TickCount - began) < (answer != TextField.Answer.Silent ? 900 : waking ? 3000 : 600) && Native.GetForegroundWindow() == front);
                 if (answer == TextField.Answer.Silent) silent = pid; else if (pid == silent) silent = 0;
                 if (selected)
                 {
@@ -442,7 +443,7 @@ namespace Slashtype
                 {
                     var answer = TextField.Next(now.Steps[0]);
                     there = answer == TextField.Answer.Done;
-                    if (answer == TextField.Answer.Silent) break;
+                    if (answer == TextField.Answer.Silent || answer == TextField.Answer.Refused) break;
                     if (!there) Thread.Sleep(20);
                 }
             }
@@ -453,6 +454,13 @@ namespace Slashtype
                 if (!there || now.Steps.Count == 0) run = null;
             }
             if (!there) Send(new List<Native.INPUT> { Again(tab) });
+        }
+
+        /// <summary>Browsers, and the apps built with one, prepare their answers when they are first asked.</summary>
+        private static bool IsBrowser(IntPtr front)
+        {
+            var name = new StringBuilder(64); Native.GetClassName(front, name, 64);
+            return name.ToString().StartsWith("Chrome_WidgetWin", StringComparison.Ordinal) || name.ToString() == "MozillaWindowClass";
         }
 
         /// <summary>Windows of a command line, where a selection is not what typing replaces.</summary>

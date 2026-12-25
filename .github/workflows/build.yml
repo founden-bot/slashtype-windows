@@ -109,7 +109,8 @@ jobs:
           # A fresh machine still shows Windows' and Edge's own first-start screens over everything.
           foreach ($k in @(@('Windows\OOBE','DisablePrivacyExperience'), @('Edge','HideFirstRunExperience'))) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\$($k[0])" -Force | Out-Null; Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\$($k[0])" $k[1] 1 -Type DWord }
           if ('${{ matrix.app }}' -like 'chrome*' -and -not (Test-Path "$env:ProgramFiles\Google\Chrome\Application\chrome.exe")) { 'no Chrome on this machine'; exit 0 }
-          foreach ($i in 1..8) { Stop-Process -Name msedge, chrome, Slashtype, WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OneDrive, OneDriveSetup, wsl -Force -ErrorAction Ignore; Start-Sleep 1 }
+          if ('${{ matrix.app }}' -like 'firefox*' -and -not (Test-Path "$env:ProgramFiles\Mozilla Firefox\firefox.exe")) { 'no Firefox on this machine'; exit 0 }
+          foreach ($i in 1..8) { Stop-Process -Name msedge, chrome, firefox, Slashtype, WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OneDrive, OneDriveSetup, wsl -Force -ErrorAction Ignore; Start-Sleep 1 }
           $p = Start-Process live\LiveTest.exe -ArgumentList "$PWD\app\Slashtype.exe","$PWD\said","${{ matrix.app }}" -PassThru -NoNewWindow
           if (-not $p.WaitForExit(300000)) { $p.Kill(); 'took too long'; exit 1 }
           exit $p.ExitCode
