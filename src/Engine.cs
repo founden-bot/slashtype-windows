@@ -407,19 +407,20 @@ namespace Slashtype
             {
                 if (late != IntPtr.Zero) Thread.Sleep(Late);
                 var first = filled.Blanks[0]; Native.GetWindowThreadProcessId(front, out uint pid);
-                int began = Environment.TickCount; TextField.Answer answer; bool waking = IsBrowser(front);
+                int asked = Environment.TickCount, began = 0; TextField.Answer answer; bool waking = IsBrowser(front);
                 do
                 {
                     answer = TextField.First(text.Substring(first.At, first.Length), text.Substring(first.End));
+                    if (began == 0) began = Environment.TickCount; // the app's own time for its first answer does not count
                     if (answer == TextField.Answer.Done) { selected = true; break; }
                     if (answer == TextField.Answer.Refused) break;
                     // An app that said nothing before is not waited for again; a browser gets ready when it is first asked.
                     if (answer == TextField.Answer.Silent && pid == silent) break;
                     Thread.Sleep(15);
                 }
-                while (unchecked(Environment.TickCount - began) < (answer != TextField.Answer.Silent ? 900 : waking ? 5000 : 600) && Native.GetForegroundWindow() == front);
+                while (unchecked(Environment.TickCount - began) < (answer != TextField.Answer.Silent ? 900 : waking ? 3000 : 600) && Native.GetForegroundWindow() == front);
                 if (answer == TextField.Answer.Silent) silent = pid; else if (pid == silent) silent = 0;
-                int took = unchecked(Environment.TickCount - began);
+                int took = unchecked(Environment.TickCount - asked);
                 if (took > 1000) Log.Write("the app in front took " + took + " ms to say where its text stands");
                 if (selected)
                 {

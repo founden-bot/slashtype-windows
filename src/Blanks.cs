@@ -114,7 +114,7 @@ namespace Slashtype
         /// asked. No text is read, and nobody waits for it.</summary>
         public static void Wake()
         {
-            if (!open) Put(() => { Selection(Pattern()); return Answer.Done; });
+            if (!open) Put(() => { Selection(Pattern()); return Answer.Done; }, Native.GetForegroundWindow());
         }
 
         /// <summary>Selects the snippet's first blank: <paramref name="blank"/> and then <paramref name="after"/> stand right
@@ -252,20 +252,26 @@ namespace Slashtype
             return ranges.GetElement(0, out var range) < 0 ? null : range;
         }
 
-        // An app that hangs keeps its question open for many seconds, so questions are asked on a thread of their own, and
-        // none is asked while one is open.
+        // Questions are asked on a thread of their own, one at a time: an app that hangs keeps its question open for many
+        // seconds. An answer that is on its way is waited for, since a slow PC takes a second or two for the first one; a
+        // question still open in another window is not.
+        private const int Patience = 4000;
         private static readonly BlockingCollection<Action> questions = new BlockingCollection<Action>();
         private static Thread asker; private static volatile bool open;
+        private static IntPtr about; private static ManualResetEventSlim last;
         private static IUIAutomation automation;
 
         private static Answer Ask(Func<Answer> question)
         {
-            if (open) return Answer.Silent;
-            var (done, answer) = Put(question);
-            return done.Wait(1500) ? answer() : Answer.Silent;
+            int began = Environment.TickCount; var front = Native.GetForegroundWindow();
+            ManualResetEventSlim before; bool here;
+            lock (questions) { before = open ? last : null; here = about == front; }
+            if (before != null && (!here || !before.Wait(Patience))) return Answer.Silent;
+            var (done, answer) = Put(question, front);
+            return done.Wait(Math.Max(200, Patience - unchecked(Environment.TickCount - began))) ? answer() : Answer.Silent;
         }
 
-        private static (ManualResetEventSlim, Func<Answer>) Put(Func<Answer> question)
+        private static (ManualResetEventSlim, Func<Answer>) Put(Func<Answer> question, IntPtr front)
         {
             lock (questions)
             {
@@ -275,7 +281,7 @@ namespace Slashtype
                     asker.SetApartmentState(ApartmentState.MTA); asker.Start();
                 }
                 var answer = Answer.Silent; var done = new ManualResetEventSlim();
-                open = true;
+                open = true; about = front; last = done;
                 questions.Add(() => { try { answer = question(); } catch (Exception e) { Log.Write("the field did not answer: " + e.GetType().Name); } finally { open = false; done.Set(); } });
                 return (done, () => answer);
             }

@@ -26,7 +26,7 @@ The same page in [German](https://slashtype.co/de/textbausteine-windows), [Frenc
 
 **Build**: run the `build` workflow. It checks the rules (`Slashtype.exe --self-test`), makes the installer, the Store package and the store's pictures, and types into real apps on Windows Server (x64) and Windows 11 (Arm64). Everything lands on the release named after the run. Raise `VERSION` for a release. The `import` workflow installs the real Beeftext, espanso and AutoHotkey, lets them write their own files, and has the app find and bring them over.
 
-What the app reads: the keys you press, to notice a keyword. It remembers at most the last 96 characters, in memory only, and sends none of it anywhere. While a snippet with `[blanks]` is being filled in, it also asks the text box where the cursor stands and whether the next blank is where it should be.
+What the app reads: the keys you press, to notice a keyword. It remembers at most the last 96 characters, in memory only, and sends none of it anywhere. While a snippet with `[blanks]` is being filled in, it also asks the text box where the cursor stands and whether the next blank is where it should be. If your library holds such a snippet, a browser is asked where its cursor stands at your first key there, since it takes a moment to get ready to answer; no text is read for that.
 
 Copyright O-mega Enterprise, Inc. All rights reserved. The source is public so that anyone can check what the app does with the keyboard.
 
