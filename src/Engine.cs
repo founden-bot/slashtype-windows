@@ -311,6 +311,7 @@ namespace Slashtype
         private readonly HashSet<ushort> posted = new HashSet<ushort>();
         private static bool IsModifier(ushort vk) => (vk >= Native.VK_SHIFT && vk <= Native.VK_MENU) || (vk >= Native.VK_LSHIFT && vk <= Native.VK_RMENU);
         private int letterAt; private bool letters;
+        private bool overBlank; // a blank was just selected, and the next letter takes its place
         /// <summary>A key pressed right behind a letter given to Notepad's field can overtake it ("onw" for "now"): the keys
         /// stay in this line until none has come for a moment.</summary>
         private void Linger()
@@ -338,7 +339,8 @@ namespace Slashtype
                 if (!isDead && text.Length == 1 && text[0] >= ' ' && text[0] != 127)
                 {
                     posted.Add(key.Vk);
-                    if (!NotepadField.TypeOver(late, text)) Native.PostMessage(late, 0x102, (IntPtr)text[0], (IntPtr)(1 | (int)(key.Scan << 16)));
+                    bool first = overBlank; overBlank = false;
+                    if (!first || !NotepadField.TypeOver(late, text)) Native.PostMessage(late, 0x102, (IntPtr)text[0], (IntPtr)(1 | (int)(key.Scan << 16)));
                     letters = true; letterAt = Environment.TickCount;
                     Thread.Sleep(5);
                     return;
@@ -347,6 +349,7 @@ namespace Slashtype
             posted.Remove(key.Vk);
             // A key that does something (Return, an arrow) comes after the letters before it and before the letters after it.
             bool acts = !key.Up && !IsModifier(key.Vk);
+            if (acts) overBlank = false;
             if (acts && letters) Thread.Sleep(Math.Max(0, Settle - unchecked(Environment.TickCount - letterAt)));
             Send(new List<Native.INPUT> { Again(key) });
             if (!key.Up) Thread.Sleep(acts ? Late : Pace);
@@ -422,6 +425,7 @@ namespace Slashtype
                 if (answer == TextField.Answer.Silent) silent = pid; else if (pid == silent) silent = 0;
                 int took = unchecked(Environment.TickCount - asked);
                 if (took > 1000) Log.Write("the app in front took " + took + " ms to say where its text stands");
+                overBlank = selected;
                 if (selected)
                 {
                     next = new BlankRun(text, filled.Blanks, after);
@@ -457,7 +461,7 @@ namespace Slashtype
             lock (gate)
             {
                 matcher.Reset(); dead = '\0';
-                if (there) now.Steps.RemoveAt(0);
+                if (there) { overBlank = now.Steps[0].Selects; now.Steps.RemoveAt(0); }
                 if (!there || now.Steps.Count == 0) run = null;
             }
             if (!there) Send(new List<Native.INPUT> { Again(tab) });

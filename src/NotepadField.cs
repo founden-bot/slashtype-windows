@@ -97,7 +97,8 @@ namespace Slashtype
         }
 
         /// <summary>Puts a letter in place of what is selected; false when nothing is. Such a letter sent as one (WM_CHAR) right
-        /// after the selection was made is lost now and then ("tress" for "stress", 25 Dec 2026).</summary>
+        /// after the selection was made is lost now and then ("tress" for "stress", 25 Dec 2026). Only for that one letter: it is
+        /// there at once, before letters that are still on their way.</summary>
         internal static bool TypeOver(IntPtr field, string letter)
         {
             if (!Selection(field, out int from, out int to) || from == to) return false;
