@@ -154,6 +154,7 @@ namespace Slashtype
             }
             var pattern = Pattern(); var at = Selection(pattern);
             if (at == null) return Answer.Silent;
+            Trace("next from, wants <" + step.Between.Replace("\n", "|") + "><" + step.Text + ">", at);
             foreach (int gap in Blanks.Lengths(step.Between))
             {
                 at.Clone(out var place);
@@ -164,12 +165,13 @@ namespace Slashtype
                     if (moved != gap) continue;
                     place.MoveEndpointByRange(Start, place, End);
                 }
+                Trace("gap " + gap, place);
                 if (!Holds(place, step.Text))
                 {
                     // A browser may stop at the end of the line before, whose break it does not count: over the next
                     // character and back is where that character begins.
                     place.MoveEndpointByUnit(End, 0, 1, out int over); place.MoveEndpointByUnit(End, 0, -1, out int back);
-                    if (over != 1 || back != -1) continue;
+                    Trace("over " + over + " back " + back, place); if (over != 1 || back != -1) continue;
                     place.MoveEndpointByRange(Start, place, End);
                     if (!Holds(place, step.Text)) continue;
                 }
@@ -205,13 +207,23 @@ namespace Slashtype
                 if (now != null)
                 {
                     now.CompareEndpoints(Start, place, Start, out int a); now.CompareEndpoints(End, place, End, out int b);
-                    if (a == 0 && b == 0) return true;
+                    if (a == 0 && b == 0) { Trace("selected after " + i, now); Thread.Sleep(80); Trace("and 80 ms later", Selection(pattern)); return true; }
                 }
                 Thread.Sleep(5);
             }
+            Trace("NOT selected, wanted", place); Trace("but is", Selection(pattern));
             return false;
         }
 
+        private static void Trace(string what, IUIAutomationTextRange at)
+        {
+            if (Environment.GetEnvironmentVariable("SLASHTYPE_TRACE") == null || at == null) return;
+            at.Clone(out var a); a.MoveEndpointByRange(End, a, Start); a.MoveEndpointByUnit(Start, 0, -7, out int m1); a.GetText(-1, out string before);
+            at.Clone(out var b); b.MoveEndpointByRange(Start, b, End); b.MoveEndpointByUnit(End, 0, 14, out int m2); b.GetText(-1, out string after);
+            at.GetText(-1, out string held);
+            string S(string t) => (t ?? "null").Replace("\r", "~").Replace("\n", "|");
+            Log.Write("trace " + what + " " + m1 + "<" + S(before) + "><" + S(held) + "><" + S(after) + ">" + m2);
+        }
         private static bool IsCursor(IUIAutomationTextRange range) { range.CompareEndpoints(Start, range, End, out int apart); return apart == 0; }
 
         private static IUIAutomationTextPattern Pattern()
