@@ -57,7 +57,8 @@ namespace Slashtype
         {
             var next = new Dictionary<string, Snippet>(StringComparer.Ordinal);
             foreach (var s in snippets) if (!next.ContainsKey(s.Keyword)) next[s.Keyword] = s;
-            lock (gate) { library = next; matcher.SetKeywords(next.Keys); }
+            bool blanks = next.Values.Any(s => Blanks.In(s.Text).Count > 0);
+            lock (gate) { library = next; matcher.SetKeywords(next.Keys); hasBlanks = blanks; awake = IntPtr.Zero; }
         }
 
         public void Start()
@@ -208,6 +209,8 @@ namespace Slashtype
             // Editing speaks of Slashtype's own windows only: whatever they say, another app in front always expands.
             bool rest = Paused || (Editing && Native.IsOwn(front));
             if (rest || front != window || clicked) { window = front; matcher.Reset(); dead = '\0'; if (rest) return none; }
+            // A browser that just started needs seconds for its first answer: it is asked at the first key, not at the first blank.
+            if (hasBlanks && front != awake) { awake = front; if (IsBrowser(front)) TextField.Wake(); }
             bool ctrl = Native.Down(Native.VK_CONTROL), alt = Native.Down(Native.VK_MENU);
             if (vk == Native.VK_LWIN || vk == Native.VK_RWIN || Native.Down(Native.VK_LWIN) || Native.Down(Native.VK_RWIN) || ctrl != alt) { matcher.Reset(); dead = '\0'; return none; }
             // The keys that turn a Japanese, Chinese or Korean input method on or off: what follows begins a word.
@@ -414,8 +417,10 @@ namespace Slashtype
                     if (answer == TextField.Answer.Silent && pid == silent) break;
                     Thread.Sleep(15);
                 }
-                while (unchecked(Environment.TickCount - began) < (answer != TextField.Answer.Silent ? 900 : waking ? 3000 : 600) && Native.GetForegroundWindow() == front);
+                while (unchecked(Environment.TickCount - began) < (answer != TextField.Answer.Silent ? 900 : waking ? 5000 : 600) && Native.GetForegroundWindow() == front);
                 if (answer == TextField.Answer.Silent) silent = pid; else if (pid == silent) silent = 0;
+                int took = unchecked(Environment.TickCount - began);
+                if (took > 1000) Log.Write("the app in front took " + took + " ms to say where its text stands");
                 if (selected)
                 {
                     next = new BlankRun(text, filled.Blanks, after);
@@ -428,6 +433,7 @@ namespace Slashtype
             return selected;
         }
         private uint silent;
+        private bool hasBlanks; private IntPtr awake; // under the gate
 
         /// <summary>Tab: on to the next blank, or past the last one; with none to go to, the Tab is the app's.</summary>
         private void GoOn(Key tab)

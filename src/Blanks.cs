@@ -110,6 +110,13 @@ namespace Slashtype
         /// <summary>Refused: the place was found, but the app did not go there.</summary>
         internal enum Answer { Done, NotThere, Silent, Refused }
 
+        /// <summary>Asks a browser where its cursor stands and forgets the answer: it gets ready to answer when it is first
+        /// asked. No text is read, and nobody waits for it.</summary>
+        public static void Wake()
+        {
+            if (!open) Put(() => { Selection(Pattern()); return Answer.Done; });
+        }
+
         /// <summary>Selects the snippet's first blank: <paramref name="blank"/> and then <paramref name="after"/> stand right
         /// before the cursor.</summary>
         public static Answer First(string blank, string after) => Ask(() =>
@@ -254,15 +261,24 @@ namespace Slashtype
         private static Answer Ask(Func<Answer> question)
         {
             if (open) return Answer.Silent;
-            if (asker == null)
+            var (done, answer) = Put(question);
+            return done.Wait(1500) ? answer() : Answer.Silent;
+        }
+
+        private static (ManualResetEventSlim, Func<Answer>) Put(Func<Answer> question)
+        {
+            lock (questions)
             {
-                asker = new Thread(() => { foreach (var q in questions.GetConsumingEnumerable()) q(); }) { IsBackground = true, Name = "field" };
-                asker.SetApartmentState(ApartmentState.MTA); asker.Start();
+                if (asker == null)
+                {
+                    asker = new Thread(() => { foreach (var q in questions.GetConsumingEnumerable()) q(); }) { IsBackground = true, Name = "field" };
+                    asker.SetApartmentState(ApartmentState.MTA); asker.Start();
+                }
+                var answer = Answer.Silent; var done = new ManualResetEventSlim();
+                open = true;
+                questions.Add(() => { try { answer = question(); } catch (Exception e) { Log.Write("the field did not answer: " + e.GetType().Name); } finally { open = false; done.Set(); } });
+                return (done, () => answer);
             }
-            var answer = Answer.Silent; var done = new ManualResetEventSlim();
-            open = true;
-            questions.Add(() => { try { answer = question(); } catch (Exception e) { Log.Write("the field did not answer: " + e.GetType().Name); } finally { open = false; done.Set(); } });
-            return done.Wait(1500) ? answer : Answer.Silent;
         }
 
         private const int Start = 0, End = 1;
