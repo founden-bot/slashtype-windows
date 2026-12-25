@@ -47,6 +47,8 @@
  "Time": "Idő",
  "Clipboard": "Vágólap",
  "Cursor": "Kurzor",
+ "[name]": "[név]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Ami változik, tegye szögletes zárójelbe, például [név]: ki lesz jelölve, átírhatja, a Tab pedig a következőre ugrik.",
  "Insert: {0}": "Beszúrás: {0}",
  "{0} of {1} snippets": "{0}/{1} sablon",
  "1 snippet": "1 sablon",

@@ -47,6 +47,8 @@
  "Time": "Giờ",
  "Clipboard": "Bảng tạm",
  "Cursor": "Con trỏ",
+ "[name]": "[tên]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Đặt phần thay đổi trong ngoặc vuông, ví dụ [tên]: phần đó được chọn sẵn để bạn gõ đè, còn Tab chuyển sang phần tiếp theo.",
  "Insert: {0}": "Chèn: {0}",
  "{0} of {1} snippets": "{0}/{1} văn bản mẫu",
  "1 snippet": "1 văn bản mẫu",

@@ -48,6 +48,7 @@ internal static class LiveTest
         foreach (var c in text)
         {
             if (c == '\n') { Press(13, gap); continue; }
+            if (c == '\x18') { Press(38, gap); continue; }
             short s = VkKeyScan(c); bool shift = (s & 0x100) != 0;
             if (shift) Hold(16, true);
             Press((ushort)(s & 0xFF), gap);
@@ -141,6 +142,22 @@ internal static class LiveTest
             Case("not in a word", "a/thanks", "a/thanks", gap);
             if (t.Multiline) Case("two lines", "Bye /sig end", "Bye " + Sig + " end", gap);
             if (t.Multiline) Case("autocorrect bait", "x /long y", "x " + Long + " y", gap);
+        }
+        // Blanks: typed over one after the other, with Tab between them; \x1b is Escape. Firefox tells no other program where its text stands.
+        if (!t.Name.StartsWith("Firefox"))
+        {
+            foreach (var gap in new[] { 60, 25 })
+            {
+                Case("blanks, on one line, " + gap, "/see" + "Mia\tMonday\t Ok", "Dear Mia, see you on Monday. Ok", gap);
+                if (t.Multiline) Case("blanks, on several lines, " + gap, "x /note" + "stress\tlow\t5\t Ok", "x Client reports stress this week.\n\nMood: low, sleep 5 hours.\n\nPlan: continue. Ok", gap);
+                if (t.Multiline) Case("blanks that open a line, " + gap, "x /plan" + "rest\twalk\tMonday\t Ok", "x Goal: rest\nwalk next\n\nMonday review. Done Ok", gap);
+                // The blanks end their lines, one before an empty line, and the person's own next line stands below: \x18 is the arrow up.
+                if (t.Multiline) Case("blanks that end a line, " + gap, "top\nend\x18 /said" + "a\tb\tc\td\t Ok", "top Said: a\nSeen: b\n\nPlan: c\nd\nDone Ok\nend", gap);
+            }
+            Case("a blank left as it is", "/seeMia\t\t Ok", "Dear Mia, see you on [day]. Ok", 60);
+            Case("Escape leaves the rest", "/seeMia\x1b x", "Dear Mia x, see you on [day].", 60);
+            Case("a snippet inside a blank", "/see/phone\tMonday\t Ok", "Dear 0201234567, see you on Monday. Ok", 60);
+            Case("a blank after a waiting keyword", "/ha Mia\tOk", "Hi Mia, hello Ok", 60);
         }
         Case("the cursor goes back", "/dearDana", "Dear Dana, thank you.", 35);
         Case("what was copied", "saw /clip ok", "saw <the person's own copy> ok", 35);
@@ -271,20 +288,28 @@ internal static class LiveTest
     }
 
     /// <summary>A page in Edge that says in its title what its field holds.</summary>
-    static Target Edge(bool rich)
+    static Target Edge(bool rich, string which = "msedge")
     {
-        var exe = new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Microsoft\Edge\Application\msedge.exe" }.FirstOrDefault(File.Exists);
+        bool chrome = which == "chrome", firefox = which == "firefox";
+        var exe = (firefox ? new[] { @"C:\Program Files\Mozilla Firefox\firefox.exe" } : chrome ? new[] { @"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" }
+            : new[] { @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", @"C:\Program Files\Microsoft\Edge\Application\msedge.exe" }).FirstOrDefault(File.Exists);
         if (exe == null) return null;
         var mark = rich ? "R[" : "A[";
         var page = Path.Combine(folder, rich ? "rich.html" : "area.html");
         var field = rich ? "<div id=f contenteditable style='white-space:pre-wrap;min-height:200px;border:1px solid'></div>" : "<textarea id=f rows=9 cols=70></textarea>";
         File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;const s=()=>{document.title='" + (rich ? "R" : "A") + "['+encodeURIComponent(v())+']'};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
-        Process.Start(new ProcessStartInfo(exe, "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + Path.Combine(folder, "edge-" + rich) + "\" --app=\"file:///" + page.Replace('\\', '/') + "\"") { UseShellExecute = false });
+        var profile = Path.Combine(folder, which + "-" + rich); var url = "file:///" + page.Replace('\\', '/');
+        if (firefox)
+        {
+            Directory.CreateDirectory(profile);
+            File.WriteAllText(Path.Combine(profile, "user.js"), string.Join("\n", new[] { "browser.aboutwelcome.enabled", "browser.shell.checkDefaultBrowser", "datareporting.policy.dataSubmissionEnabled", "browser.sessionstore.resume_from_crash" }.Select(n => "user_pref(\"" + n + "\", false);")) + "\nuser_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");\nuser_pref(\"termsofuse.bypassNotification\", true);\n");
+        }
+        Process.Start(new ProcessStartInfo(exe, firefox ? "-no-remote -profile \"" + profile + "\" -new-window \"" + url + "\"" : "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + profile + "\" --app=\"" + url + "\"") { UseShellExecute = false });
         IntPtr window = IntPtr.Zero;
-        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith(mark)) window = front; else foreach (var p in Process.GetProcessesByName("msedge")) if (p.MainWindowTitle.StartsWith(mark)) window = p.MainWindowHandle; }
+        for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith(mark)) window = front; else foreach (var p in Process.GetProcessesByName(which)) if (p.MainWindowTitle.StartsWith(mark)) window = p.MainWindowHandle; }
         if (window == IntPtr.Zero) return null;
         SetForegroundWindow(window); Thread.Sleep(1500);
-        return new Target { Name = rich ? "Edge-editor (rich text)" : "Edge-textarea", Window = window, Clear = SelectAllDelete, Read = () => { Thread.Sleep(90); var s = Title(window); int a = s.IndexOf('['), b = s.IndexOf(']'); return a < 0 || b < a ? s : Uri.UnescapeDataString(s.Substring(a + 1, b - a - 1)).Replace('\u00a0', ' ').TrimEnd('\n'); } };
+        return new Target { Name = (firefox ? "Firefox" : chrome ? "Chrome" : "Edge") + (rich ? "-editor (rich text)" : "-textarea"), Window = window, Clear = SelectAllDelete, Read = () => { Thread.Sleep(90); var s = Title(window); int a = s.IndexOf('['), b = s.IndexOf(']'); return a < 0 || b < a ? s : Uri.UnescapeDataString(s.Substring(a + 1, b - a - 1)).Replace('\u00a0', ' ').TrimEnd('\n'); } };
     }
     static string Title(IntPtr h) { var s = new StringBuilder(4000); GetWindowText(h, s, 4000); return s.ToString(); }
 
@@ -293,7 +318,7 @@ internal static class LiveTest
         folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
         var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
-        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/clip", "<{clipboard}>")) + "]}");
+        File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/plan", "Goal: [goal]\n[step] next\n\n[review date] review. Done"), S("/said", "Said: [what was said]\nSeen: [what you saw]\n\nPlan: [next step]\n[when]\nDone"), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
         Process.Start(new ProcessStartInfo(args[0], "--seed \"" + Path.Combine(folder, "seed.json") + "\"") { UseShellExecute = false }).WaitForExit();
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
         // A slow machine takes its time to start it: its window, which opens with it, must be there before the other app is.
@@ -302,7 +327,7 @@ internal static class LiveTest
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");
-        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "long", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } } };
+        var all = new Dictionary<string, Func<Target>[]> { { "own", new Func<Target>[] { () => OwnForm(false) } }, { "slow", new Func<Target>[] { () => OwnForm(true) } }, { "notepad", new Func<Target>[] { Notepad } }, { "plain", new Func<Target>[] { Notepad } }, { "long", new Func<Target>[] { Notepad } }, { "edge", new Func<Target>[] { () => Edge(false) } }, { "editor", new Func<Target>[] { () => Edge(true) } }, { "chrome", new Func<Target>[] { () => Edge(false, "chrome") } }, { "chromeeditor", new Func<Target>[] { () => Edge(true, "chrome") } }, { "firefox", new Func<Target>[] { () => Edge(false, "firefox") } }, { "firefoxeditor", new Func<Target>[] { () => Edge(true, "firefox") } } };
         foreach (var make in args.Length > 2 ? all[args[2].TrimEnd('2', '3', '4', '5')] : all.Values.SelectMany(a => a).ToArray())
         {
             try { // Closed before the app opens: closing it afterwards took the other window out of the front.

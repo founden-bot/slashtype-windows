@@ -47,6 +47,8 @@
  "Time": "Время",
  "Clipboard": "Буфер обмена",
  "Cursor": "Курсор",
+ "[name]": "[имя]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "То, что меняется, возьмите в квадратные скобки, например [имя]: оно выделится, вы наберёте своё, а Tab перейдёт к следующему.",
  "Insert: {0}": "Вставить: {0}",
  "{0} of {1} snippets": "Шаблоны: {0} из {1}",
  "1 snippet": "1 шаблон",

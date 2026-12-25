@@ -47,6 +47,8 @@
  "Time": "Ora",
  "Clipboard": "Clipboard",
  "Cursor": "Cursor",
+ "[name]": "[nume]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Pune ce se schimbă între paranteze pătrate, de exemplu [nume]: este selectat ca să scrii peste el, iar Tab trece la următorul.",
  "Insert: {0}": "Inserează: {0}",
  "{0} of {1} snippets": "Șabloane: {0} din {1}",
  "1 snippet": "1 șablon",

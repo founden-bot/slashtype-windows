@@ -47,6 +47,8 @@
  "Time": "Jam",
  "Clipboard": "Papan klip",
  "Cursor": "Kursor",
+ "[name]": "[nama]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Taruh bagian yang berubah dalam kurung siku, misalnya [nama]: bagian itu terpilih untuk Anda ganti, dan Tab pindah ke berikutnya.",
  "Insert: {0}": "Sisipkan: {0}",
  "{0} of {1} snippets": "{0} dari {1} template",
  "1 snippet": "1 template",

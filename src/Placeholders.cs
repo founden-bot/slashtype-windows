@@ -9,10 +9,18 @@ namespace Slashtype
     /// <summary>
     /// {clipboard} {cursor} {date} {time} {datetime} {day} {uuid}, with Raycast's attributes or Alfred's suffixes: the
     /// same list and rules as the Mac app (Placeholders.swift). Anything else between braces types as written.
+    /// Parts in square brackets stay in the text, for the person to fill in (Blanks.cs).
     /// </summary>
     internal static class Placeholders
     {
-        internal struct Filled { public string Text; public int CursorBack; }
+        internal struct Filled
+        {
+            public string Text;
+            /// <summary>How many times the left arrow goes back to {cursor}, and how many characters stand after it.</summary>
+            public int CursorBack, After;
+            /// <summary>The blanks the snippet itself was written with, never brackets that came out of the clipboard.</summary>
+            public List<Span> Blanks;
+        }
 
         private const string Mark = "\u0001cursor\u0001";
         private static readonly Regex Token = new Regex(
@@ -25,12 +33,26 @@ namespace Slashtype
 
         public static Filled Fill(string text, DateTime now, string clipboard, CultureInfo culture)
         {
-            if (text.IndexOf('{') < 0) return new Filled { Text = text };
-            var filled = Token.Replace(text, m => Value(m, now, clipboard ?? "", culture) ?? m.Value);
-            int at = filled.IndexOf(Mark, StringComparison.Ordinal);
-            if (at < 0) return new Filled { Text = filled };
-            var after = filled.Substring(at).Replace(Mark, "");
-            return new Filled { Text = filled.Substring(0, at) + after, CursorBack = Elements(after) };
+            var written = Slashtype.Blanks.In(text);
+            if (text.IndexOf('{') < 0) return new Filled { Text = text, Blanks = written };
+            var filled = new StringBuilder(); var blanks = new List<Span>(); int from = 0, cursor = -1;
+            void Take(int to)
+            {
+                foreach (var b in written) if (b.At >= from && b.End <= to) blanks.Add(new Span { At = filled.Length + b.At - from, Length = b.Length });
+                filled.Append(text, from, to - from);
+            }
+            foreach (Match m in Token.Matches(text))
+            {
+                var value = Value(m, now, clipboard ?? "", culture);
+                if (value == null) continue;
+                Take(m.Index);
+                if (value == Mark) { if (cursor < 0) cursor = filled.Length; } else filled.Append(value);
+                from = m.Index + m.Length;
+            }
+            Take(text.Length);
+            var whole = filled.ToString();
+            var after = cursor < 0 ? "" : whole.Substring(cursor);
+            return new Filled { Text = whole, CursorBack = Elements(after), After = after.Length, Blanks = blanks };
         }
 
         /// <summary>How many times the left arrow is pressed to go back over a text (a line break is one).</summary>

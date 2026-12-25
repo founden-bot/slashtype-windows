@@ -47,6 +47,8 @@
  "Time": "Klokkeslæt",
  "Clipboard": "Udklipsholder",
  "Cursor": "Markør",
+ "[name]": "[navn]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Sæt det, der skifter, i kantede parenteser, f.eks. [navn]: Det bliver markeret, så du kan skrive, og Tab går til det næste.",
  "Insert: {0}": "Indsæt: {0}",
  "{0} of {1} snippets": "{0} af {1} standardtekster",
  "1 snippet": "1 standardtekst",

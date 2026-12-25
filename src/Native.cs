@@ -86,12 +86,16 @@ namespace Slashtype
         [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
         /// <summary>The text field in front when it is the one of Windows 11's Notepad, which looks at Ctrl and Shift later
         /// than the keys they were pressed with (a paste became a bare v, a capital a small letter); else zero.</summary>
-        public static IntPtr LateField(IntPtr front)
+        public static IntPtr LateField(IntPtr front) => Focused(front, name => name.StartsWith("RichEditD2D", StringComparison.Ordinal));
+        /// <summary>The field with the keyboard, when it is one of Windows' own text boxes, or a copy of one, that says where
+        /// its cursor stands when it is asked directly; many of them say nothing to UI Automation.</summary>
+        public static IntPtr EditField(IntPtr front) => Focused(front, name => name.IndexOf("edit", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("memo", StringComparison.OrdinalIgnoreCase) >= 0);
+        private static IntPtr Focused(IntPtr front, Func<string, bool> kind)
         {
             var info = new GUITHREADINFO { size = Marshal.SizeOf(typeof(GUITHREADINFO)) };
             if (!GetGUIThreadInfo(GetWindowThreadProcessId(front, out _), ref info) || info.focus == IntPtr.Zero) return IntPtr.Zero;
             var name = new System.Text.StringBuilder(64); GetClassName(info.focus, name, 64);
-            return name.ToString().StartsWith("RichEditD2D", StringComparison.Ordinal) ? info.focus : IntPtr.Zero;
+            return kind(name.ToString()) ? info.focus : IntPtr.Zero;
         }
         [DllImport("user32.dll")] public static extern int GetMessageTime();
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);

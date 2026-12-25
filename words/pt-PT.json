@@ -47,6 +47,8 @@
  "Time": "Hora",
  "Clipboard": "Área de transferência",
  "Cursor": "Cursor",
+ "[name]": "[nome]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Coloque o que muda entre parênteses retos, como [nome]: fica selecionado para escrever por cima e Tab passa ao seguinte.",
  "Insert: {0}": "Inserir: {0}",
  "{0} of {1} snippets": "{0} de {1} modelos",
  "1 snippet": "1 modelo",

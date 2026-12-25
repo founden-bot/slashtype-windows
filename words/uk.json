@@ -47,6 +47,8 @@
  "Time": "Час",
  "Clipboard": "Буфер обміну",
  "Cursor": "Курсор",
+ "[name]": "[ім'я]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Те, що змінюється, візьміть у квадратні дужки, наприклад [ім'я]: воно виділиться, ви наберете своє, а Tab перейде до наступного.",
  "Insert: {0}": "Вставити: {0}",
  "{0} of {1} snippets": "Шаблони: {0} із {1}",
  "1 snippet": "1 шаблон",

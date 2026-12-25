@@ -13,18 +13,20 @@ It works without an account for 20 snippets, and speaks the language of your Win
 
 The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows) and [Japanese](https://slashtype.co/ja/windows-teikeibun).
 
+**The parts that change every time** (from 1.3.0) stand in square brackets: `Dear [name], see you on [day].` When the snippet goes in, the first one is selected: type over it, and Tab goes to the next. After the last one Tab puts the cursor at the end, or at `{cursor}`. Escape leaves the rest as it is. Firefox does not tell the app where its text stands; there the [Slashtype add-on](https://slashtype.co/browser-extension) does this.
+
 **Coming from another app**: the first time it opens, it finds the snippets you have in [Beeftext](https://slashtype.co/beeftext-alternative), [AutoHotkey](https://slashtype.co/autohotkey-hotstrings) (`::btw::by the way`) or espanso, and brings over the ones you tick. It only reads those apps' files, and sends nothing. [TextExpander](https://slashtype.co/textexpander-windows-alternative), aText, Raycast and CSV exports come in as a file, in Settings.
 
 ## The source
 
-- `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Library.cs` keeps and syncs the snippets, `Import.cs` reads the other apps' files.
+- `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Blanks.cs` finds a snippet's `[blanks]` in the text box and selects them (the same rules as the Mac app and the browser extension), `Library.cs` keeps and syncs the snippets, `Import.cs` reads the other apps' files.
 - `words/`: what the app says, one file per language. The English sentence is the key (`Words.cs`); `scripts/words.py`, which every build runs, refuses a language that misses one. `SLASHTYPE_LANGUAGE=de` starts the app in another language, and the build draws every screen in each (`screens.zip`).
-- `tests/`: types real keys into real apps (a text box, Notepad, Edge) and reads back what they hold.
+- `tests/`: types real keys into real apps (a text box, Notepad, Edge, Chrome, Firefox) and reads back what they hold.
 - `installer/`, `store/`: the installer and the package for the Microsoft Store.
 
 **Build**: run the `build` workflow. It checks the rules (`Slashtype.exe --self-test`), makes the installer, the Store package and the store's pictures, and types into real apps on Windows Server (x64) and Windows 11 (Arm64). Everything lands on the release named after the run. Raise `VERSION` for a release. The `import` workflow installs the real Beeftext, espanso and AutoHotkey, lets them write their own files, and has the app find and bring them over.
 
-What the app reads: the keys you press, to notice a keyword. It remembers at most the last 96 characters, in memory only, and sends none of it anywhere.
+What the app reads: the keys you press, to notice a keyword. It remembers at most the last 96 characters, in memory only, and sends none of it anywhere. While a snippet with `[blanks]` is being filled in, it also asks the text box where the cursor stands and whether the next blank is where it should be.
 
 Copyright O-mega Enterprise, Inc. All rights reserved. The source is public so that anyone can check what the app does with the keyboard.
 

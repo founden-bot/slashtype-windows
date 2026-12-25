@@ -47,6 +47,8 @@
  "Time": "Saat",
  "Clipboard": "Pano",
  "Cursor": "İmleç",
+ "[name]": "[ad]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Değişen kısmı köşeli ayraç içine yazın, örneğin [ad]: üzerine yazmanız için seçilir, Tab sonrakine geçer.",
  "Insert: {0}": "Ekle: {0}",
  "{0} of {1} snippets": "{0} / {1} hazır metin",
  "1 snippet": "1 hazır metin",

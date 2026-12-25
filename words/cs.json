@@ -47,6 +47,8 @@
  "Time": "Čas",
  "Clipboard": "Schránka",
  "Cursor": "Kurzor",
+ "[name]": "[jméno]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Co se mění, dejte do hranatých závorek, třeba [jméno]: označí se k přepsání a Tab přejde na další.",
  "Insert: {0}": "Vložit: {0}",
  "{0} of {1} snippets": "{0} z {1} šablon",
  "1 snippet": "1 šablona",

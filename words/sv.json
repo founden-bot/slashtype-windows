@@ -47,6 +47,8 @@
  "Time": "Klockslag",
  "Clipboard": "Urklipp",
  "Cursor": "Markör",
+ "[name]": "[namn]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "Sätt det som ändras inom hakparentes, som [namn]: Det markeras så att du kan skriva över det, och Tabb går till nästa.",
  "Insert: {0}": "Infoga: {0}",
  "{0} of {1} snippets": "{0} av {1} textsnuttar",
  "1 snippet": "1 textsnutt",

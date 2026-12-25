@@ -75,6 +75,27 @@ namespace Slashtype
             Is("cursor text", cursor.Text, "Dear ,\nBye"); Is("cursor back", cursor.CursorBack, 5);
             Is("emoji is one step", Placeholders.Fill("{cursor}\U0001F44D\U0001F3FD!", now, "", us).CursorBack <= 3, true);
 
+            // The same cases as the browser extension's (integrations/browser/test.mjs) and the Mac app's (SelfTest.swift).
+            Func<string, string> blanks = t => string.Join("|", Blanks.In(t).Select(b => t.Substring(b.At, b.Length)));
+            Is("blanks", blanks("Dear [first name], see you on [day]."), "[first name]|[day]");
+            Is("a number in words is one", blanks("held for [2 to 3] days"), "[2 to 3]");
+            Is("not a list index, a link, code", blanks("a[0] [text](https://x.co) [ref]: https://x.co client[s] [x] [[wiki]] $[name] ['a']"), "");
+            Is("not sic, nor a label in capitals", blanks("[URGENT] he [sic] wrote\n[TODO] call [NAME]"), "[NAME]");
+            Is("after a Japanese letter", blanks("お客様[名前]へ"), "[名前]");
+            Is("not after a Greek or a Vietnamese one", blanks("και[ή] ệ[tên]"), "");
+            var twice = Placeholders.Fill("{clipboard} [a b] {date:yyyy} [c d]{cursor} end", now, "[copied]", us);
+            Is("only the snippet's own", string.Join("|", twice.Blanks.Select(b => twice.Text.Substring(b.At, b.Length))), "[a b]|[c d]");
+            Is("the text around them", twice.Text, "[copied] [a b] 2026 [c d] end"); Is("what stands after the cursor", twice.After, 4);
+            var steps = new BlankRun(twice.Text, twice.Blanks, twice.After).Steps;
+            Is("to the next one", steps[0].Between + "|" + steps[0].Text + "|" + steps[0].Selects, " 2026 |[c d]|True");
+            Is("then to the cursor", steps[1].Between + "|" + steps[1].Text + "|" + steps[1].Selects, "||False");
+            Func<string, BlankRun> run = t => new BlankRun(t, Blanks.In(t), 0);
+            Is("a snippet that ends with one: Tab is the app's", run("to [city]").Steps.Count, 0);
+            Is("the last words are on one line", run("[a b]\n\nBest,\nAlex\n").Steps[0].Between.Replace('\n', '/') + "|" + run("[a b]\n\nBest,\nAlex\n").Steps[0].Text, "//Best,/|Alex");
+            var inner = run("x [one] y"); inner.Then(run("[p q] and [r s]."), " y");
+            Is("one inside another", string.Join("|", inner.Steps.Select(s => s.Between + s.Text)), " y and [r s]|.");
+            Is("lengths: a line break is one or two, an empty line may be gone", string.Join(",", Blanks.Lengths("a\n\nb")), "4,6,3");
+
             var list = new List<Snippet> { new Snippet { Keyword = "/addr", Name = "Home address", Text = "1 Main St" }, new Snippet { Keyword = "/bank", Name = "Bank", Text = "address of the bank", Uses = 9 }, new Snippet { Keyword = "/cafe", Name = "Café", Text = "x" } };
             Is("search, best first", string.Join(",", SnippetSearch.Find("addr", list).Select(s => s.Keyword)), "/addr,/bank");
             Is("search without accents", SnippetSearch.Find("cafe", list).Count, 1);

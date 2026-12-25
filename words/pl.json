@@ -47,6 +47,8 @@
  "Time": "Godzina",
  "Clipboard": "Schowek",
  "Cursor": "Kursor",
+ "[name]": "[imię]",
+ "Put what changes in square brackets, like [name]: it is selected for you to type over, and Tab goes to the next.": "To, co się zmienia, wpisz w nawiasach kwadratowych, np. [imię]: zaznaczy się do wpisania, a Tab przejdzie do następnego.",
  "Insert: {0}": "Wstaw: {0}",
  "{0} of {1} snippets": "{0} z {1} szablonów",
  "1 snippet": "1 szablon",

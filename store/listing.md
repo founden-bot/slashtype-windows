@@ -39,6 +39,7 @@ MADE TO GET THE TEXT EXACTLY RIGHT
 • Autocorrect, smart quotes and auto-indent do not change it, and a line break never sends a half-finished chat message.
 • Dates and times fill themselves in: {date}, {time}, or in your own format, such as {date format="yyyy-MM-dd" offset="+3d"}.
 • {clipboard} puts in what you copied, {cursor} leaves the cursor where you want it.
+• Write [name] for what only you know: it is selected for you to type over, and Tab goes to the next blank.
 • What you had copied comes back, and snippets stay out of the Win+V clipboard history.
 • A keyword works only at the start of a word, so web addresses and file paths are left alone.
 
