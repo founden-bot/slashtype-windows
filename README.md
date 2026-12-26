@@ -41,3 +41,9 @@ One Slashtype library ($39 once for up to 5 computers, $99/year flat for 10-comp
 ## Flow Launcher plugin for Windows
 
 Using [Flow Launcher](https://www.flowlauncher.com/) on Windows? Install [Slashtype for Flow Launcher](https://github.com/founden-bot/slashtype-flow-launcher) ([overview & download](https://slashtype.co/flow-launcher)) to search, expand, and add `/keyword` snippets from Flow Launcher using the exact same Slashtype library.
+
+### Localized Windows & PhraseExpress Guides (JA · KO · DE · FR · ES · NL)
+
+- **日本語:** [Windows定型文ツール](https://slashtype.co/ja/windows-teikeibun?utm_source=github-windows) · [PhraseExpress代替](https://slashtype.co/ja/phraseexpress-alternative?utm_source=github-windows) · [Text Blaze代替](https://slashtype.co/ja/text-blaze-alternative?utm_source=github-windows)
+- **한국어:** [Windows 상용구 입력기](https://slashtype.co/ko/windows-text-expander?utm_source=github-windows) · [TextExpander 대안](https://slashtype.co/ko/textexpander-alternative-mac?utm_source=github-windows)
+- **Europe:** [DE PhraseExpress](https://slashtype.co/de/phraseexpress-alternative?utm_source=github-windows) · [DE Text Blaze](https://slashtype.co/de/text-blaze-alternative?utm_source=github-windows) · [FR PhraseExpress](https://slashtype.co/fr/alternative-phraseexpress?utm_source=github-windows) · [ES PhraseExpress](https://slashtype.co/es/alternativa-phraseexpress?utm_source=github-windows) · [NL PhraseExpress](https://slashtype.co/nl/phraseexpress-alternatief?utm_source=github-windows)
