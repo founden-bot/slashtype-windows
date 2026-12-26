@@ -2,9 +2,13 @@
 
 Type `/keyword` in any app and it becomes the snippet's full text. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
 
-**Install**: the setup file from [slashtype.co/windows](https://slashtype.co/windows) or the [releases](https://github.com/founden-bot/slashtype-windows/releases/latest), or with [Scoop](https://scoop.sh):
+**Install**: the setup file from [slashtype.co/windows](https://slashtype.co/windows) or the [releases](https://github.com/founden-bot/slashtype-windows/releases/latest), with [Chocolatey](https://community.chocolatey.org/packages/slashtype), or with [Scoop](https://scoop.sh):
 
 ```powershell
+# Chocolatey
+choco install slashtype
+
+# Scoop
 scoop bucket add slashtype https://github.com/founden-bot/slashtype-windows
 scoop install slashtype/slashtype
 ```
