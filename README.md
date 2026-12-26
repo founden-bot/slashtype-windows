@@ -36,7 +36,7 @@ Copyright O-mega Enterprise, Inc. All rights reserved. The source is public so t
 
 ## Sync Across Every Editor, Browser & Desktop
 
-One Slashtype library ($39 once for up to 5 computers, or $240/year flat for 25-computer teams) syncs across [macOS](https://slashtype.co), [Windows](https://slashtype.co/windows), [Edge & Firefox](https://slashtype.co/browser-extension), [VS Code / Cursor / Windsurf](https://marketplace.visualstudio.com/items?itemName=slashtype.slashtype), [JetBrains IDEs](https://slashtype.co/jetbrains), [Sublime Text](https://slashtype.co/sublime), [Neovim](https://slashtype.co/neovim), [Emacs](https://slashtype.co/emacs), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), and [Intercom](https://slashtype.co/intercom).
+One Slashtype library ($39 once for up to 5 computers, $99/year flat for 10-computer Q1 Team Starter, or $240/year flat for 25-computer teams) syncs across [macOS](https://slashtype.co), [Windows](https://slashtype.co/windows), [Edge & Firefox](https://slashtype.co/browser-extension), [VS Code / Cursor / Windsurf](https://marketplace.visualstudio.com/items?itemName=slashtype.slashtype), [JetBrains IDEs](https://slashtype.co/jetbrains), [Sublime Text](https://slashtype.co/sublime), [Neovim](https://slashtype.co/neovim), [Emacs](https://slashtype.co/emacs), [Slack](https://slashtype.co/slack), [Zendesk](https://slashtype.co/zendesk), and [Intercom](https://slashtype.co/intercom).
 
 ## Flow Launcher plugin for Windows
 
