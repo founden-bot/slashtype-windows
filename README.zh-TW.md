@@ -25,7 +25,7 @@
 
 **每次都不一樣的部分**：放在方括號裡，例如 `[姓名] 您好`。插入後它會先被選取，直接輸入即可，按 Tab 跳到下一處。`{date}` 會變成今天的日期，`{clipboard}` 會變成剛才複製的內容。
 
-**從其他工具搬過來**：第一次開啟時，它會找出 Beeftext、AutoHotkey 和 espanso 裡的內容，讓你勾選要匯入的。TextExpander、aText 和 CSV 可以從檔案匯入。
+**從其他工具搬過來**：第一次開啟時，它會找出傳統版 Outlook 的快速組件、Word 的自動圖文集，以及 Beeftext、AutoHotkey 和 espanso 裡的內容，讓你勾選要匯入的。TextExpander、aText 和 CSV 可以從檔案匯入。
 
 ## 先說清楚的事
 
