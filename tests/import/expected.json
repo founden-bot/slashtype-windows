@@ -206,5 +206,52 @@
    "Percent",
    "100% of {clipboard} %fill:name%"
   ]
+ ],
+ "textblaze.json": [
+  [
+   "/sig",
+   "Signature",
+   "Sam Doe\nAcme Ltd"
+  ],
+  [
+   "/list",
+   "A list",
+   "Bring:\n\t1. a pen"
+  ],
+  [
+   "/styled",
+   "Only styled",
+   "Hello you & me\n\nSee our page (https://example.com/)\nBye\n\n- one\n- two"
+  ],
+  [
+   "btw",
+   "Plain word",
+   "by the way"
+  ],
+  [
+   "/date",
+   "Dates",
+   "Today is {date format=\"MMMM d, yyyy\"}, then {date format=\"yyyy-MM-dd\" offset=\"+2w\"} and {date format=\"EEEE HH:mm\" offset=\"+1d -2h\"}."
+  ],
+  [
+   "/quoted",
+   "Quoted date",
+   "{date format=\"d 'of' MMMM\"}"
+  ],
+  [
+   "/form",
+   "Fields",
+   "Hi [first name], [text]. [notes] on [due date] [order id] [text]"
+  ],
+  [
+   "/cursor",
+   "Cursor",
+   "Link: {clipboard} {cursor}"
+  ],
+  [
+   "/kept",
+   "Kept",
+   "{formmenu: Low; default=High; name=level} {=price * 2} {if: paid=\"yes\"}Thanks{else}Please pay{endif} {time: MMMM Do} {time: YYYY-MM-DD; shift=>FRI} {time: YYYY; at=2026-01-01} {key: enter} {curly}"
+  ]
  ]
 }

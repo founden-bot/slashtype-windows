@@ -1,0 +1,94 @@
+{
+ "version": 7,
+ "folders": [
+  {
+   "name": "Mail",
+   "info": "",
+   "app": "TEXT",
+   "snippets": [
+    {
+     "name": "Signature",
+     "shortcut": "/sig",
+     "type": "text",
+     "text": "Sam Doe\nAcme Ltd",
+     "html": "<p>Sam Doe\nAcme Ltd</p>"
+    },
+    {
+     "name": "A list",
+     "shortcut": "/list",
+     "type": "html",
+     "text": "Bring:\n\t1. a pen",
+     "html": "<p>Bring:</p><ol><li>a <b>pen</b></li></ol>"
+    },
+    {
+     "name": "Only styled",
+     "shortcut": "/styled",
+     "type": "html",
+     "html": "<p>Hello <b>you</b> &amp; me</p><p>See <a href=\"https://example.com/\">our page</a><br>Bye</p><ul><li>one</li><li>two</li></ul>"
+    },
+    {
+     "name": "No shortcut",
+     "shortcut": "",
+     "type": "text",
+     "text": "never typed",
+     "html": "<p>never typed</p>"
+    },
+    {
+     "name": "Plain word",
+     "shortcut": "btw",
+     "type": "text",
+     "text": "by the way",
+     "html": "<p>by the way</p>"
+    }
+   ]
+  },
+  {
+   "name": "Commands",
+   "info": "",
+   "app": "TEXT",
+   "snippets": [
+    {
+     "name": "Dates",
+     "shortcut": "/date",
+     "type": "text",
+     "text": "Today is {time: MMMM D, YYYY}, then {time: YYYY-MM-DD; shift=2W} and {time: dddd HH:mm; shift=+1D -2h}.",
+     "html": "<p>Today is {time: MMMM D, YYYY}, then {time: YYYY-MM-DD; shift=2W} and {time: dddd HH:mm; shift=+1D -2h}.</p>"
+    },
+    {
+     "name": "Quoted date",
+     "shortcut": "/quoted",
+     "type": "text",
+     "text": "{time: D [of] MMMM}",
+     "html": "<p>{time: D [of] MMMM}</p>"
+    },
+    {
+     "name": "Fields",
+     "shortcut": "/form",
+     "type": "text",
+     "text": "Hi {formtext: name=first name; default=Sam}, {formtext}. {formparagraph: name=notes; cols=40} on {formdate: YYYY-MM-DD; name=due date} {formtext: name=ORDER ID} {formtext: name=[x]}",
+     "html": "<p>Hi {formtext: name=first name; default=Sam}, {formtext}. {formparagraph: name=notes; cols=40} on {formdate: YYYY-MM-DD; name=due date} {formtext: name=ORDER ID} {formtext: name=[x]}</p>"
+    },
+    {
+     "name": "Cursor",
+     "shortcut": "/cursor",
+     "type": "text",
+     "text": "Link: {Clipboard} {cursor}",
+     "html": "<p>Link: {Clipboard} {cursor}</p>"
+    },
+    {
+     "name": "Kept",
+     "shortcut": "/kept",
+     "type": "text",
+     "text": "{formmenu: Low; default=High; name=level} {=price * 2} {if: paid=\"yes\"}Thanks{else}Please pay{endif} {time: MMMM Do} {time: YYYY-MM-DD; shift=>FRI} {time: YYYY; at=2026-01-01} {key: enter} {curly}",
+     "html": "<p>{formmenu: Low; default=High; name=level} {=price * 2} {if: paid=\"yes\"}Thanks{else}Please pay{endif} {time: MMMM Do} {time: YYYY-MM-DD; shift=>FRI} {time: YYYY; at=2026-01-01} {key: enter} {curly}</p>"
+    }
+   ]
+  },
+  {
+   "name": "Empty",
+   "info": "",
+   "app": "TEXT",
+   "snippets": []
+  }
+ ]
+}

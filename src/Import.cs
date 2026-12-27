@@ -35,7 +35,7 @@ namespace Slashtype
     /// <summary>
     /// Bringing snippets over from another app on this PC. Beeftext, espanso and AutoHotkey keep theirs in files this app
     /// can read where they lie, so nobody has to export anything; a file someone chooses is read the same way. The formats
-    /// and their rules are the website's import (its import.ts, import-windows.ts and placeholders.ts), stated again here
+    /// and their rules are the website's import (its import.ts, import-windows.ts, import-textblaze.ts and placeholders.ts), stated again here
     /// because a PC without an account sends its snippets nowhere: `--read-snippets` lets every build compare the two.
     /// </summary>
     internal static class Import
@@ -187,6 +187,17 @@ namespace Slashtype
                 }
                 return h;
             }
+            if (root != null && root.TryGetValue("folders", out var f) && f is object[] folders && (root.TryGetValue("version", out var v) && (v is int || v is long || v is decimal || v is double) || folders.OfType<Dictionary<string, object>>().Any(x => x.TryGetValue("snippets", out var y) && y is object[])))
+            {
+                var h = new Haul { App = "Text Blaze" };
+                foreach (var folder in folders.OfType<Dictionary<string, object>>())
+                    foreach (var c in (folder.TryGetValue("snippets", out var inside) && inside is object[] all ? all : new object[0]).OfType<Dictionary<string, object>>())
+                    {
+                        var text = Json.Str(c, "text"); if (string.IsNullOrEmpty(text)) text = PlainText(Json.Str(c, "html") ?? "");
+                        h.Add(Json.Str(c, "shortcut"), Json.Str(c, "name"), TextBlaze(text));
+                    }
+                return h;
+            }
             var entries = data as object[] ?? (root != null && root.TryGetValue("snippets", out var s) ? s as object[] : null);
             if (entries == null) return new Haul { Problem = T("This file is not a list of snippets.") };
             var from = new Haul();
@@ -220,6 +231,92 @@ namespace Slashtype
             bool twelve = Regex.Replace(format, "'[^']*'", "").IndexOf("ap", StringComparison.OrdinalIgnoreCase) >= 0;
             return Regex.Replace(format, "'[^']*'|d{1,4}|h{1,2}|H{1,2}|z{1,3}|ap|AP", m =>
                 m.Value == "dddd" ? "EEEE" : m.Value == "ddd" ? "EEE" : m.Value[0] == 'h' ? (twelve ? m.Value : m.Value.ToUpperInvariant()) : m.Value[0] == 'z' ? "SSS" : m.Value.ToLowerInvariant() == "ap" ? "a" : m.Value);
+        }
+
+        // ---- Text Blaze --------------------------------------------------------------------------------------------------
+
+        /// <summary>The file of its dashboard's "Export all folders": {version, folders: [{name, snippets: [{name, shortcut, text, html}]}]}.
+        /// Its dates become Slashtype's and its text fields [blanks]; menus, formulas and conditions stay as written (the website's import-textblaze.ts).</summary>
+        internal static string TextBlaze(string text)
+        {
+            const RegexOptions any = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            text = Regex.Replace(text, @"\{(clipboard|cursor)\s*\}", m => "{" + m.Groups[1].Value.ToLowerInvariant() + "}", any);
+            text = Regex.Replace(text, @"\{time:\s*([^{}]*)\}", m =>
+            {
+                Settings(m.Groups[1].Value, out var named, out var plain);
+                var format = plain.Count == 1 ? Moment(plain[0]) : null;
+                if (format == null || named.Keys.Any(k => k != "shift")) return m.Value;
+                if (!named.TryGetValue("shift", out var shift)) return "{date format=\"" + format + "\"}";
+                if (!Regex.IsMatch(shift, @"^\s*[+-]?[0-9]+[YMWDhm](?:\s*[+-][0-9]+[YMWDhm])*\s*$")) return m.Value;
+                var terms = Regex.Matches(shift, "([+-]?)([0-9]+)([YMWDhm])").Cast<Match>().Select(x => (x.Groups[1].Length > 0 ? x.Groups[1].Value : "+") + x.Groups[2].Value + (x.Groups[3].Value == "M" ? "M" : x.Groups[3].Value.ToLowerInvariant()));
+                return "{date format=\"" + format + "\" offset=\"" + string.Join(" ", terms) + "\"}";
+            }, any);
+            return Regex.Replace(text, @"\{form(text|paragraph|date)(?::([^{}]*))?\s*\}", m =>
+            {
+                Settings(m.Groups[2].Value, out var named, out var plain);
+                var kind = m.Groups[1].Value.ToLowerInvariant(); var otherwise = kind == "paragraph" ? "notes" : kind;
+                string label = named.TryGetValue("name", out var n) ? n : "", first = plain.Count > 0 ? plain[0] : named.TryGetValue("default", out var d) ? d : "";
+                return "[" + Label(label.Length > 0 ? label : kind == "date" ? "" : first, otherwise) + "]";
+            }, any);
+        }
+
+        private static void Settings(string raw, out Dictionary<string, string> named, out List<string> plain)
+        {
+            named = new Dictionary<string, string>(); plain = new List<string>();
+            foreach (var part in raw.Split(';').Select(p => p.Trim()).Where(p => p.Length > 0))
+            {
+                var set = Regex.Match(part, @"^([A-Za-z]+)\s*=\s*([\s\S]*)$");
+                if (set.Success) named[set.Groups[1].Value.ToLowerInvariant()] = set.Groups[2].Value.Trim(); else plain.Add(part);
+            }
+        }
+
+        private static readonly Dictionary<string, string> MomentLetters = new Dictionary<string, string>
+            { ["YYYY"] = "yyyy", ["YY"] = "yy", ["MMMM"] = "MMMM", ["MMM"] = "MMM", ["MM"] = "MM", ["M"] = "M", ["DD"] = "dd", ["D"] = "d", ["dddd"] = "EEEE", ["ddd"] = "EEE", ["HH"] = "HH", ["H"] = "H", ["hh"] = "hh", ["h"] = "h", ["mm"] = "mm", ["m"] = "m", ["ss"] = "ss", ["s"] = "s", ["A"] = "a", ["a"] = "a" };
+
+        /// <summary>Its date format in the letters Slashtype uses, or null when one of them has none (Do, the week).</summary>
+        private static string Moment(string format)
+        {
+            var o = new StringBuilder();
+            foreach (Match part in Regex.Matches(format, @"\[[^\]]*\]|([A-Za-z])\1*|[^A-Za-z\[]+|\["))
+            {
+                var p = part.Value;
+                if (p.Length > 2 && p[0] == '[') o.Append('\'').Append(p.Substring(1, p.Length - 2).Replace("'", "''")).Append('\'');
+                else if (!part.Groups[1].Success) o.Append(p);
+                else if (MomentLetters.TryGetValue(p, out var letters)) o.Append(letters);
+                else return null;
+            }
+            return o.Length == 0 || o.ToString().IndexOfAny(new[] { '"', '{', '}', '\n' }) >= 0 ? null : o.ToString();
+        }
+
+        /// <summary>A field's name as a [blank] may hold it (the website's cleanBlankLabel).</summary>
+        private static string Label(string raw, string otherwise)
+        {
+            var c = Regex.Replace(Regex.Replace(raw, @"[\[\]\n""`{}<>=\\|]", " "), @"\s+", " ").Trim();
+            if (c.Length > 60) c = c.Substring(0, 60);
+            if (c.Length < 2 || !char.IsLetter(c, 0) || c.ToLowerInvariant() == "sic") return otherwise;
+            return c == c.ToUpperInvariant() && c != c.ToLowerInvariant() ? c.ToLowerInvariant() : c;
+        }
+
+        /// <summary>Styled text as a person reads it, for a snippet that has nothing else (the website's plainText).</summary>
+        private static string PlainText(string html)
+        {
+            const RegexOptions any = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            Func<string, string> bare = a => Regex.Replace(a, "^https?://|/$", "");
+            html = Regex.Replace(html, @"<!--[\s\S]*?-->|<(style|script|head|title)\b[\s\S]*?</\1>", "", any);
+            html = Regex.Replace(html, @"\s+", " ");
+            html = Regex.Replace(html, @"<a\b[^>]*\bhref\s*=\s*([""'])(.*?)\1[^>]*>(.*?)</a>", m =>
+            {
+                string shown = Regex.Replace(m.Groups[3].Value, "<[^>]*>", "").Trim(), address = Regex.Replace(m.Groups[2].Value, "^mailto:", "", any);
+                return shown.Length == 0 ? address : shown == address || bare(address) == bare(shown) ? shown : shown + " (" + address + ")";
+            }, any);
+            html = Regex.Replace(html, @"</(?:div|tr|li)> ?(?=<(?:div|tr|li)\b)", "", any);
+            html = Regex.Replace(html, @" ?<br\b[^>]*> ?", "\n", any);
+            html = Regex.Replace(html, @" ?<li\b[^>]*> ?", "\n- ", any);
+            html = Regex.Replace(html, "</t[dh]>", "\t", any);
+            html = Regex.Replace(html, @" ?</?(?:p|h[1-6]|ul|ol|table|blockquote)\b[^>]*> ?", "\n\n", any);
+            html = Regex.Replace(html, @" ?</?(?:div|tr|hr|li)\b[^>]*> ?", "\n", any);
+            html = System.Net.WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", "")).Replace('\u00A0', ' ');
+            return Regex.Replace(Regex.Replace(html, @"[ \t]+\n", "\n"), @"\n{3,}", "\n\n").Trim();
         }
 
         // ---- AutoHotkey --------------------------------------------------------------------------------------------------
