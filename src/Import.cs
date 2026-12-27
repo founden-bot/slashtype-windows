@@ -33,7 +33,7 @@ namespace Slashtype
     }
 
     /// <summary>
-    /// Bringing snippets over from another app on this PC. Beeftext, espanso and AutoHotkey keep theirs in files this app
+    /// Bringing snippets over from another app on this PC. Outlook, Word, Beeftext, espanso and AutoHotkey keep theirs in files this app
     /// can read where they lie, so nobody has to export anything; a file someone chooses is read the same way. The formats
     /// and their rules are the website's import (its import.ts, import-windows.ts, import-textblaze.ts and placeholders.ts), stated again here
     /// because a PC without an account sends its snippets nowhere: `--read-snippets` lets every build compare the two.
@@ -48,13 +48,39 @@ namespace Slashtype
         public static List<Haul> Look()
         {
             var all = new List<Haul>();
-            foreach (var (app, read) in new (string, Func<Haul>)[] { ("Beeftext", FromBeeftextHere), ("AutoHotkey", FromAutoHotkeyHere), ("espanso", FromEspansoHere) })
+            foreach (var (app, read) in new (string, Func<Haul>)[] { ("Outlook", FromOutlookHere), ("Word", FromWordHere), ("Beeftext", FromBeeftextHere), ("AutoHotkey", FromAutoHotkeyHere), ("espanso", FromEspansoHere) })
                 try { var h = read(); if (h != null && h.Snippets.Count > 0) all.Add(h); }
                 catch (Exception e) { Log.Write("could not look at " + app + ": " + e.GetType().Name); }
             return all;
         }
 
         private static string Folder(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
+
+        /// <summary>Where Office keeps its templates: %appdata%\Microsoft\Templates, unless someone chose another folder in Word.</summary>
+        private static IEnumerable<string> Templates()
+        {
+            var places = new List<string> { Path.Combine(Folder(Environment.SpecialFolder.ApplicationData), "Microsoft", "Templates") };
+            foreach (var version in new[] { "16.0", "15.0", "14.0" })
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Office\" + version + @"\Common\General"))
+                    if (key?.GetValue("UserTemplates") is string chosen && Path.IsPathRooted(chosen)) places.Add(chosen);
+            return places.Distinct(StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>The Quick Parts of classic Outlook.</summary>
+        private static Haul FromOutlookHere() => Saved("Outlook", Templates().SelectMany(t => Files(t, "NormalEmail.dotm", 0)));
+
+        /// <summary>Word's AutoText is in Normal.dotm, its Quick Parts in Building Blocks.dotx, one folder per language and version.</summary>
+        private static Haul FromWordHere() => Saved("Word", Templates().SelectMany(t => Files(t, "Normal.dotm", 0))
+            .Concat(Files(Path.Combine(Folder(Environment.SpecialFolder.ApplicationData), "Microsoft", "Document Building Blocks"), "Building Blocks.dotx", 3)));
+
+        private static Haul Saved(string app, IEnumerable<string> files)
+        {
+            var all = new Haul { App = app };
+            foreach (var file in files) Join(all, Read(file));
+            // Word keeps the person's own name and initials there by itself, under that same name.
+            all.Snippets.RemoveAll(s => string.Equals(s.Text.Trim(), s.Name, StringComparison.CurrentCultureIgnoreCase));
+            return all;
+        }
 
         private static Haul FromBeeftextHere()
         {
@@ -137,12 +163,21 @@ namespace Slashtype
             var name = Path.GetFileName(path);
             try
             {
-                if (new FileInfo(path).Length > LargestFile) return new Haul { App = name, Problem = T("This file is too large to be a list of snippets.") };
+                bool word = WordParts.Is(name);
+                if (new FileInfo(path).Length > (word ? WordParts.LargestFile : LargestFile)) return new Haul { App = name, Problem = T("This file is too large to be a list of snippets.") };
                 byte[] bytes;
                 using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { bytes = new byte[file.Length]; int at = 0, n; while (at < bytes.Length && (n = file.Read(bytes, at, bytes.Length - at)) > 0) at += n; }
-                return Parse(name, Decoded(bytes));
+                return word ? FromWord(name, bytes) : Parse(name, Decoded(bytes));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return new Haul { App = name, Problem = T("This file could not be opened.") }; }
+        }
+
+        private static Haul FromWord(string name, byte[] bytes)
+        {
+            var h = WordParts.Read(bytes, name.StartsWith("NormalEmail", StringComparison.OrdinalIgnoreCase) ? "Outlook" : "Word");
+            if (h == null) return new Haul { App = name, Problem = T("This file could not be opened.") };
+            if (h.Snippets.Count == 0) h.Problem = h.LeftOut > 0 ? T("Nothing in this file is plain text Slashtype can type.") : T("No snippets in this file.");
+            return h;
         }
 
         internal static string Decoded(byte[] b)

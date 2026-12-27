@@ -201,7 +201,7 @@ namespace Slashtype
                 ? T("Found on this PC: {0}. They stay there too, and nothing is sent anywhere.", string.Join(", ", from)) + (here > 0 ? Next + T("Already here: {0}.", here) : "") + (out_ > 0 ? Next + T("Not in the list: {0}. Slashtype types text, so a script, a key press or an image cannot come over.", out_) : "")
                 : problem != null ? problem.Problem
                 : here > 0 ? T("Everything found is in your library.")
-                : T("Beeftext, espanso and AutoHotkey are looked up by themselves, and none was found on this PC. From TextExpander, aText, Raycast or another app, export your snippets there (CSV or JSON) and choose that file here.");
+                : T("Slashtype looks by itself for texts saved in Outlook, Word, Beeftext, espanso and AutoHotkey, and found none on this PC. From TextExpander, aText, Raycast or another app, export your snippets there (CSV or JSON) and choose that file here.");
             SayImport();
         }
 
@@ -253,7 +253,7 @@ namespace Slashtype
 
         private void OnImportFile(object sender, RoutedEventArgs e)
         {
-            var pick = new Microsoft.Win32.OpenFileDialog { Title = T("Choose the file another app exported"), Multiselect = true, Filter = T("Snippet files") + "|*.json;*.btbackup;*.csv;*.tsv;*.yml;*.yaml;*.ahk;*.txt|" + T("All files") + "|*.*" };
+            var pick = new Microsoft.Win32.OpenFileDialog { Title = T("Choose the file another app exported"), Multiselect = true, Filter = T("Snippet files") + "|*.json;*.btbackup;*.csv;*.tsv;*.yml;*.yaml;*.ahk;*.txt;*.dotm;*.dotx|" + T("All files") + "|*.*" };
             if (pick.ShowDialog(this) != true) return;
             ShowImport(pick.FileNames.Select(Import.Read).ToList());
         }

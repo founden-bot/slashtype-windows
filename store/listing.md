@@ -32,7 +32,7 @@ HOW IT WORKS
 • Forgot a keyword? Press Ctrl+Alt+/ over any app, type a few letters and press Enter.
 
 BRINGS OVER WHAT YOU HAVE
-• The first time it opens, it looks for the snippets you already have in Beeftext, AutoHotkey or espanso and brings over the ones you tick.
+• The first time it opens, it looks for what you already have: Quick Parts in classic Outlook, AutoText in Word, and snippets in Beeftext, AutoHotkey or espanso. It brings over the ones you tick.
 • TextExpander, aText and CSV exports come in as a file, in Settings.
 
 MADE TO GET THE TEXT EXACTLY RIGHT
@@ -63,7 +63,7 @@ Autocorrect never changes your text
 What you had copied comes back, and snippets stay out of clipboard history
 Works without an account: 20 snippets free
 Optional sync with Mac and browser
-Imports from TextExpander, Espanso, Beeftext, AutoHotkey, aText and CSV
+Imports from Outlook Quick Parts, TextExpander, Espanso, Beeftext, AutoHotkey, aText and CSV
 Snippets kept encrypted on your PC
 Runs natively on Intel, AMD and Arm PCs
 

@@ -96,7 +96,7 @@
         <WrapPanel x:Name="PcButtons" Margin="0,0,0,26"/>
 
         <TextBlock Text="What Slashtype reads" Style="{StaticResource H}"/>
-        <TextBlock Style="{StaticResource M}" Margin="0,4,0,26" Text="To notice a keyword, Slashtype looks at the keys you press and remembers the last 96 characters, in memory only. Nothing you type is stored or sent anywhere. To bring snippets over, it looks where Beeftext, espanso and AutoHotkey keep theirs on this PC. Your snippets are kept on this PC encrypted for your Windows account."/>
+        <TextBlock Style="{StaticResource M}" Margin="0,4,0,26" Text="To notice a keyword, Slashtype looks at the keys you press and remembers the last 96 characters, in memory only. Nothing you type is stored or sent anywhere. To bring snippets over, it looks where Outlook, Word, Beeftext, espanso and AutoHotkey keep theirs on this PC. Your snippets are kept on this PC encrypted for your Windows account."/>
         <TextBlock x:Name="AboutLine" Style="{StaticResource M}"/>
       </StackPanel>
     </ScrollViewer>

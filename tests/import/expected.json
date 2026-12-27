@@ -253,5 +253,97 @@
    "Kept",
    "{formmenu: Low; default=High; name=level} {=price * 2} {if: paid=\"yes\"}Thanks{else}Please pay{endif} {time: MMMM Do} {time: YYYY-MM-DD; shift=>FRI} {time: YYYY; at=2026-01-01} {key: enter} {curly}"
   ]
+ ],
+ "quickparts.dotm": [
+  [
+   "/payment-reminder",
+   "Payment reminder",
+   "Dear customer,\n\nthe invoice is still open & due <today>.\nKind regards\nAna"
+  ],
+  [
+   "/mfg",
+   "mfg",
+   "Mit freundlichen Grüßen"
+  ],
+  [
+   "/mfg-2",
+   "MfG",
+   "Zweiter Gruß"
+  ],
+  [
+   "/お礼",
+   "お礼",
+   "お世話になっております。"
+  ],
+  [
+   "/tab",
+   "Tab",
+   "a\tb"
+  ],
+  [
+   "/a-quoted-name",
+   "A \"quoted\" name",
+   "x"
+  ],
+  [
+   "/no-name-to-speak-of",
+   "***",
+   "No name to speak of"
+  ],
+  [
+   "/points",
+   "Points",
+   "- One\n  - Inner\n- Two"
+  ],
+  [
+   "/steps",
+   "Steps",
+   "1. First\n  a. a side step\n  b. another\n2. Second\n  a. again\nDone."
+  ],
+  [
+   "/prices",
+   "Prices",
+   "Plan\tPrice\nBasic\t10\nPer month."
+  ],
+  [
+   "/booking",
+   "Booking",
+   "Pick a time here (https://example.com/book?a=1&b=2) or write to help@example.com."
+  ],
+  [
+   "/old-link",
+   "Old link",
+   "our answers (https://example.com/faq)"
+  ],
+  [
+   "/listed-link",
+   "Listed link",
+   "- Book (https://example.com/book?a=1&b=2)"
+  ],
+  [
+   "/dated",
+   "Dated",
+   "Today is {date format=\"EEEE, d MMMM yyyy\"}, {date format=\"h:mm a\"}. {date}"
+  ],
+  [
+   "/asked",
+   "Asked",
+   "Dear [Client], about [subject] and [Order].\n[Which day?] 1"
+  ],
+  [
+   "/smile",
+   "Smile",
+   "Thanks 🙂"
+  ],
+  [
+   "/boxed",
+   "Boxed",
+   "In a box"
+  ],
+  [
+   "/moved",
+   "Moved",
+   "no tab here"
+  ]
  ]
 }

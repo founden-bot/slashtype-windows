@@ -131,6 +131,7 @@ namespace Slashtype
                 }
             Is("import: a broken file says so", Import.Parse("x.json", "{").Problem, "This file is not valid JSON.");
             Is("import: broken YAML too", Import.Parse("x.yml", "matches: [").Problem, "This file is not valid YAML.");
+            Is("import: a Word file that is none", WordParts.Read(new byte[] { 80, 75, 3, 4, 0, 0 }, "Word"), null);
             Is("import: a plain word", Import.IsPlain("btw") && !Import.IsPlain("/btw") && !Import.IsPlain(";btw"), true);
 
             Environment.SetEnvironmentVariable("SLASHTYPE_SELFTEST", "1");
