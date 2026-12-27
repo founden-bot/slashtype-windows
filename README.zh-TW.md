@@ -1,6 +1,6 @@
 # Slashtype for Windows：打幾個字，整段常用文字就出現
 
-在任何應用程式打出 `/thanks` 這樣的縮寫，它會立刻換成你存好的整段文字。Word、Outlook、Teams、LINE 電腦版、瀏覽器裡的客服後台都能用。介面有繁體中文。
+在任何應用程式打出 `/thanks` 這樣的縮寫，它會立刻換成你存好的整段文字。Word、Outlook、Teams 和瀏覽器裡都能用。介面有繁體中文。
 
 ![Slashtype 的繁體中文畫面：左邊是常用文字清單，右邊是 /thanks 會換成的內容](pictures/zh-Hant.png)
 
