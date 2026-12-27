@@ -26,7 +26,7 @@ Read on each maker's own page on 27 December 2026. We make Slashtype, so the las
 | Text expander for Windows | How you pay | Price | Computers | Keeps them in sync | Take it when |
 | --- | --- | --- | --- | --- | --- |
 | **Slashtype** | Once, or a subscription | $39 once, $24 a year or $3 a month | 5, Windows and Mac | Yes, built in | You use more than one computer and want to pay once |
-| [PhraseExpress](https://www.phraseexpress.com/shop/) | Once, with 12 months of new versions | Free for private use; price for work not shown on the pages we read | 3 | Through your own cloud folder or server | You need macros, forms or documents |
+| [PhraseExpress](https://www.phraseexpress.com/shop/) | Once, with 12 months of new versions | Free for private use; $99.95 once per person for work (read at its checkout, 23 December 2026) | 3 | Through your own cloud folder or server | You need macros, forms or documents |
 | [TextExpander](https://textexpander.com/pricing) | Subscription per person | $60 a year; $120 a year per person for a business | All of yours | Yes, built in | You need formatted text, menus or team controls |
 | [Text Blaze](https://blaze.today/plans/) | Subscription | $2.99 a month, billed yearly | Your account | Yes, built in | You work in Chrome and want forms with rules |
 | [aText](https://www.trankynam.com/atext/buy.html) | Once per system, or yearly | $29.99 once | 5 | Through your own cloud folder | You need formatted text or pictures |
@@ -34,7 +34,7 @@ Read on each maker's own page on 27 December 2026. We make Slashtype, so the las
 | [Espanso](https://espanso.org/) | Free, open source | Free | No limit | No | You like setting things up in text files |
 | [Beeftext](https://beeftext.org/) | Free, open source | Free | No limit | No | One PC is enough; it gets fixes only, no new features |
 
-All 20 that we compared, for Mac too, with the same facts as CSV and JSON: [text expander prices](https://founden-bot.github.io/mac-text-expander-benchmarks-2027/).
+All 21 that we compared, for Mac too, with the same facts as CSV and JSON: [text expander prices](https://founden-bot.github.io/mac-text-expander-benchmarks-2027/).
 
 ## Snippets with blanks, and moving over
 
