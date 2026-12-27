@@ -42,6 +42,11 @@ All 21 that we compared, for Mac too, with the same facts as CSV and JSON: [text
 
 **Coming from another app**: the first time it opens, it finds the snippets you have in [Beeftext](https://slashtype.co/beeftext-alternative), [AutoHotkey](https://slashtype.co/autohotkey-hotstrings) (`::btw::by the way`) or espanso, and brings over the ones you tick. It only reads those apps' files, and sends nothing. [TextExpander](https://slashtype.co/textexpander-windows-alternative), aText, Raycast and CSV exports come in as a file, in Settings.
 
+**Leaving Text Blaze, PhraseExpress or Magical**: [how to get your snippets out of each](https://github.com/founden-bot/alfred-espanso-raycast-migration#how-do-i-move-out-of-phraseexpress-magical-text-blaze-typinator-or-keyboard-maestro), step by step.
+
+- Text Blaze saves all of them in one file: Import/Export, then "Export all folders". [`slashtype-convert`](https://github.com/founden-bot/alfred-espanso-raycast-migration) (it needs Python) turns that file into one this app opens, with its dates and text fields kept: `python slashtype-convert export.json -o snippets.json`. Menus and formulas come over as plain text.
+- PhraseExpress exports one phrase at a time, and we found no export in Magical's help pages (27 December 2026). For those two, a CSV with a `keyword` and a `text` column is enough.
+
 ## The source
 
 - `src/`: the app (C#, WPF, .NET Framework 4.8, which every Windows 10 and 11 has). `Engine.cs` watches keys and puts the text in, `Clipboard.cs` lends the clipboard and gives it back, `Matcher.cs` says when a keyword expands, `Blanks.cs` finds a snippet's `[blanks]` in the text box and selects them (the same rules as the Mac app and the browser extension), `Library.cs` keeps and syncs the snippets, `Import.cs` reads the other apps' files.
