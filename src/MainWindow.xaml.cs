@@ -188,7 +188,7 @@ namespace Slashtype
         internal void ShowImport(List<Haul> found)
         {
             hauls = found;
-            coming = hauls.SelectMany(h => h.Snippets).Where(s => !library.Has(s.Keyword)).GroupBy(s => s.Keyword).Select(g => new Coming { Found = g.First(), Slash = g.First().App == "AutoHotkey", Toggled = SayImport }).ToList();
+            coming = hauls.SelectMany(h => h.Snippets).Where(s => !library.Has(s.Keyword)).GroupBy(s => s.Keyword).Select(g => new Coming { Found = g.First(), Slash = Import.WaitsForSpace(g.First().App), Toggled = SayImport }).ToList();
             coming.RemoveAll(c => library.Has(c.Shown));
             ImportSlash.IsChecked = true;
             ImportList.ItemsSource = coming;
@@ -214,9 +214,9 @@ namespace Slashtype
             if (ImportView.Visibility != Visibility.Visible) return;
             int chosen = coming.Count(c => c.Chosen), room = library.Room, fit = Math.Min(chosen, room);
             ImportAll.Visibility = ImportList.Visibility = ImportGo.Visibility = found ? Visibility.Visible : Visibility.Collapsed;
-            ImportSlash.Visibility = coming.Any(c => c.App == "AutoHotkey" && Import.IsPlain(c.Found.Keyword)) ? Visibility.Visible : Visibility.Collapsed;
+            ImportSlash.Visibility = coming.Any(c => Import.WaitsForSpace(c.App) && Import.IsPlain(c.Found.Keyword)) ? Visibility.Visible : Visibility.Collapsed;
             ImportAll.IsChecked = chosen == coming.Count; ImportAll.Content = T("{0} of {1} chosen", chosen, coming.Count);
-            ImportSlashWords.Text = T("Put a / before AutoHotkey's plain words, so they never go off inside a longer word"); System.Windows.Automation.AutomationProperties.SetName(ImportSlash, ImportSlashWords.Text);
+            ImportSlashWords.Text = T("Put a / before AutoHotkey's plain words, so they never go off inside a longer word").Replace("AutoHotkey", string.Join(", ", coming.Select(c => c.App).Where(Import.WaitsForSpace).Distinct())); System.Windows.Automation.AutomationProperties.SetName(ImportSlash, ImportSlashWords.Text);
             ImportGo.Content = T("Bring over {0}", fit); ImportGo.IsEnabled = fit > 0;
             bool tooMany = found && chosen > room;
             ImportRoom.Visibility = tooMany ? Visibility.Visible : Visibility.Collapsed;
@@ -234,7 +234,7 @@ namespace Slashtype
 
         private void OnImportSlash(object sender, RoutedEventArgs e)
         {
-            foreach (var c in coming.Where(c => c.App == "AutoHotkey")) { c.Slash = ImportSlash.IsChecked == true; c.Say(nameof(Coming.Shown)); }
+            foreach (var c in coming.Where(c => Import.WaitsForSpace(c.App))) { c.Slash = ImportSlash.IsChecked == true; c.Say(nameof(Coming.Shown)); }
         }
 
         private void OnImportGo(object sender, RoutedEventArgs e)
@@ -253,7 +253,7 @@ namespace Slashtype
 
         private void OnImportFile(object sender, RoutedEventArgs e)
         {
-            var pick = new Microsoft.Win32.OpenFileDialog { Title = T("Choose the file another app exported"), Multiselect = true, Filter = T("Snippet files") + "|*.json;*.btbackup;*.csv;*.tsv;*.yml;*.yaml;*.ahk;*.txt;*.dotm;*.dotx|" + T("All files") + "|*.*" };
+            var pick = new Microsoft.Win32.OpenFileDialog { Title = T("Choose the file another app exported"), Multiselect = true, Filter = T("Snippet files") + "|*.json;*.btbackup;*.csv;*.tsv;*.yml;*.yaml;*.ahk;*.txt;*.dotm;*.dotx;*.acl|" + T("All files") + "|*.*" };
             if (pick.ShowDialog(this) != true) return;
             ShowImport(pick.FileNames.Select(Import.Read).ToList());
         }

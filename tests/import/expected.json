@@ -345,5 +345,97 @@
    "Moved",
    "no tab here"
   ]
+ ],
+ "MSO1033.acl": [
+  [
+   "addr",
+   "",
+   "Harbour House, 12 Quay Street, Bristol"
+  ],
+  [
+   "asap",
+   "",
+   "as soon as possible"
+  ],
+  [
+   "bd",
+   "",
+   "Banco de Dados"
+  ],
+  [
+   "btw",
+   "",
+   "by the way"
+  ],
+  [
+   "cdt",
+   "",
+   "Cordialement"
+  ],
+  [
+   "cust",
+   "",
+   "customer"
+  ],
+  [
+   "hj",
+   "",
+   "hoje"
+  ],
+  [
+   "mfg",
+   "",
+   "Mit freundlichen Grüßen"
+  ],
+  [
+   "ny",
+   "",
+   "New York"
+  ],
+  [
+   "omw",
+   "",
+   "On my way!"
+  ],
+  [
+   "pls",
+   "",
+   "please"
+  ],
+  [
+   "pmt",
+   "",
+   "Your payment arrived today, thank you. The receipt is attached, and the next one is due in January."
+  ],
+  [
+   "rgds",
+   "",
+   "Kind regards"
+  ],
+  [
+   "thx",
+   "",
+   "thanks"
+  ],
+  [
+   "tks",
+   "",
+   "thanks"
+  ],
+  [
+   "yr",
+   "",
+   "year"
+  ],
+  [
+   "お世話",
+   "",
+   "お世話になっております。"
+  ],
+  [
+   "ок",
+   "",
+   "Всё в порядке"
+  ]
  ]
 }
