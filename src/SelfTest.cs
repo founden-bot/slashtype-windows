@@ -133,7 +133,7 @@ namespace Slashtype
             Is("import: broken YAML too", Import.Parse("x.yml", "matches: [").Problem, "This file is not valid YAML.");
             Is("import: a Word file that is none", WordParts.Read(new byte[] { 80, 75, 3, 4, 0, 0 }, "Word"), null);
             Is("import: AutoCorrect keeps abbreviations", AutoCorrect.IsAbbreviation("omw", "On my way!") && AutoCorrect.IsAbbreviation("mfg", "Mit freundlichen Grüßen"), true);
-            Is("import: AutoCorrect leaves corrections", AutoCorrect.IsAbbreviation("teh", "the") || AutoCorrect.IsAbbreviation("(c)", "©") || AutoCorrect.IsAbbreviation("recieve", "receive") || AutoCorrect.IsAbbreviation("should of", "should have"), false);
+            Is("import: AutoCorrect leaves corrections", AutoCorrect.IsAbbreviation("teh", "the") || AutoCorrect.IsAbbreviation("(c)", "©") || AutoCorrect.IsAbbreviation("recieve", "receive") || AutoCorrect.IsAbbreviation("should of", "should have") || AutoCorrect.IsAbbreviation("coxixar", "cochichar"), false);
             if (File.Exists(Path.Combine(examples, "MSO1033.acl"))) Is("import: an AutoCorrect list cut short", AutoCorrect.Read(File.ReadAllBytes(Path.Combine(examples, "MSO1033.acl")).Take(120).ToArray()).Snippets.Count, 0);
             Is("import: a plain word", Import.IsPlain("btw") && !Import.IsPlain("/btw") && !Import.IsPlain(";btw"), true);
 

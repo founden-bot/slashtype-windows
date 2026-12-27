@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using static Slashtype.Words;
 
 namespace Slashtype
@@ -52,6 +53,8 @@ namespace Slashtype
             if (typed.Any(char.IsWhiteSpace) || typed.StartsWith("\\", StringComparison.Ordinal) || longer.Length < 2) return false;
             if (string.Concat(shorter.OrderBy(c => c)) == string.Concat(longer.OrderBy(c => c))) return false;
             if (text.Length > 60 || text.IndexOfAny(new[] { '\r', '\n' }) >= 0) return true;
+            // One word in place of another about as long is a spelling put right, however wrong it was: coxixar, cochichar.
+            if (Regex.IsMatch(text.Trim(), "^[\\p{L}\\p{M}'\\u2019-]+$") && shorter.Length >= 5 && shorter.Length * 10 >= longer.Length * 7) return false;
             return Distance(shorter, longer) > (shorter.Length <= 3 ? 1 : shorter.Length <= 7 ? 2 : 3);
         }
 
