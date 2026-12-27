@@ -17,7 +17,7 @@ It works without an account for 20 snippets, and speaks the language of your Win
 
 **What it costs**: free for 20 snippets on one computer. $39 once, or $24 a year, or $3 a month, for as many snippets as you like on up to 5 computers, Windows and Mac mixed. A team pays one price for up to 25 computers: $240 a year or $29 a month. [Prices](https://slashtype.co/pricing?utm_source=github-windows)
 
-The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows) and [Japanese](https://slashtype.co/ja/windows-teikeibun).
+The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows), [Japanese](https://slashtype.co/ja/windows-teikeibun) and [Traditional Chinese](README.zh-TW.md).
 
 ## Beside PhraseExpress, TextExpander, Text Blaze and the free ones
 
