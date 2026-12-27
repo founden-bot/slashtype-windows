@@ -15,7 +15,28 @@ scoop install slashtype/slashtype
 
 It works without an account for 20 snippets, and speaks the language of your Windows (29 of them). Windows 10 (1903) or later, x64 and Arm.
 
+**What it costs**: free for 20 snippets on one computer. $39 once, or $24 a year, or $3 a month, for as many snippets as you like on up to 5 computers, Windows and Mac mixed. A team pays one price for up to 25 computers: $240 a year or $29 a month. [Prices](https://slashtype.co/pricing?utm_source=github-windows)
+
 The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows) and [Japanese](https://slashtype.co/ja/windows-teikeibun).
+
+## Beside PhraseExpress, TextExpander, Text Blaze and the free ones
+
+Read on each maker's own page on 27 December 2026. We make Slashtype, so the last column says when another one fits better.
+
+| Text expander for Windows | How you pay | Price | Computers | Keeps them in sync | Take it when |
+| --- | --- | --- | --- | --- | --- |
+| **Slashtype** | Once, or a subscription | $39 once, $24 a year or $3 a month | 5, Windows and Mac | Yes, built in | You use more than one computer and want to pay once |
+| [PhraseExpress](https://www.phraseexpress.com/shop/) | Once, with 12 months of new versions | Free for private use; price for work not shown on the pages we read | 3 | Through your own cloud folder or server | You need macros, forms or documents |
+| [TextExpander](https://textexpander.com/pricing) | Subscription per person | $60 a year; $120 a year per person for a business | All of yours | Yes, built in | You need formatted text, menus or team controls |
+| [Text Blaze](https://blaze.today/plans/) | Subscription | $2.99 a month, billed yearly | Your account | Yes, built in | You work in Chrome and want forms with rules |
+| [aText](https://www.trankynam.com/atext/buy.html) | Once per system, or yearly | $29.99 once | 5 | Through your own cloud folder | You need formatted text or pictures |
+| [FastKeys](https://www.fastkeysautomation.com/order.html) | Once | $29 once | 3 | No | You also want macros |
+| [Espanso](https://espanso.org/) | Free, open source | Free | No limit | No | You like setting things up in text files |
+| [Beeftext](https://beeftext.org/) | Free, open source | Free | No limit | No | One PC is enough; it gets fixes only, no new features |
+
+All 20 that we compared, for Mac too, with the same facts as CSV and JSON: [text expander prices](https://founden-bot.github.io/mac-text-expander-benchmarks-2027/).
+
+## Snippets with blanks, and moving over
 
 **The parts that change every time** (from 1.3.0) stand in square brackets: `Dear [name], see you on [day].` When the snippet goes in, the first one is selected: type over it, and Tab goes to the next. After the last one Tab puts the cursor at the end, or at `{cursor}`. Escape leaves the rest as it is. Firefox does not tell the app where its text stands; there the [Slashtype add-on](https://slashtype.co/browser-extension) does this.
 
