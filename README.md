@@ -2,6 +2,8 @@
 
 Type `/keyword` in any app and it becomes the snippet's full text. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
 
+**Try live in your browser (no install first)**: test `/keyword` expansion with Tab-filled `[blanks]` in the [live browser playground](https://slashtype.co/playground?utm_source=github-windows&utm_medium=readme&utm_campaign=browser-tryout), or drop your TextExpander / Beeftext / AutoHotkey / Espanso export into the [zero-upload browser importer](https://slashtype.co/import-snippets?utm_source=github-windows&utm_medium=readme&utm_campaign=browser-tryout) to test your own shortcuts before buying ($39 once for up to 5 computers, Mac and Windows mixed).
+
 **Install**: the setup file from [slashtype.co/windows](https://slashtype.co/windows) or the [releases](https://github.com/founden-bot/slashtype-windows/releases/latest), with [Chocolatey](https://community.chocolatey.org/packages/slashtype), or with [Scoop](https://scoop.sh):
 
 ```powershell
