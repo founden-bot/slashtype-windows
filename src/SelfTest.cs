@@ -94,6 +94,7 @@ namespace Slashtype
             Is("a number in words is one", blanks("held for [2 to 3] days"), "[2 to 3]");
             Is("not a list index, a link, code", blanks("a[0] [text](https://x.co) [ref]: https://x.co client[s] [x] [[wiki]] $[name] ['a']"), "");
             Is("not sic, nor a label in capitals", blanks("[URGENT] he [sic] wrote\n[TODO] call [NAME]"), "[NAME]");
+            Is("not a mark that is the whole snippet", blanks("[inaudible]") + blanks(" [crosstalk 00:12:04]\n"), "");
             Is("after a Japanese letter", blanks("お客様[名前]へ"), "[名前]");
             Is("not after a Greek or a Vietnamese one", blanks("και[ή] ệ[tên]"), "");
             var twice = Placeholders.Fill("{clipboard} [a b] {date:yyyy} [c d]{cursor} end", now, "[copied]", us);

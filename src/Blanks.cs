@@ -29,6 +29,8 @@ namespace Slashtype
             {
                 if (m.Index > 0 && Joins(text[m.Index - 1])) continue;
                 string words = m.Groups[1].Value;
+                // Brackets that are the whole snippet are a mark the person writes ("[inaudible]" in a transcript).
+                if (m.Value == text.Trim()) break;
                 bool opensLine = m.Index == 0 || text[m.Index - 1] == '\n';
                 // "[sic]" and a label in capitals that opens a line ("[URGENT] ...") are part of the text.
                 if (words == "sic" || (opensLine && words == words.ToUpperInvariant() && words != words.ToLowerInvariant())) continue;
