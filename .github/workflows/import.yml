@@ -55,6 +55,7 @@ jobs:
           # One with every kind of part (tests/import), and one Word itself wrote, from LibreOffice's test data.
           $t = "$env:APPDATA\Microsoft\Templates"; $b = "$env:APPDATA\Microsoft\Document Building Blocks\1033\16"; New-Item $t, $b -ItemType Directory -Force | Out-Null
           Copy-Item tests\import\quickparts.dotm "$t\NormalEmail.dotm"
+          New-Item "$env:APPDATA\Microsoft\Office" -ItemType Directory -Force | Out-Null; Copy-Item tests\import\MSO1033.acl "$env:APPDATA\Microsoft\Office\MSO1033.acl"
           Invoke-WebRequest https://raw.githubusercontent.com/LibreOffice/core/master/sw/qa/extras/uiwriter/data/autotext-dotm.dotm -OutFile "$t\Normal.dotm"
           Invoke-WebRequest https://raw.githubusercontent.com/LibreOffice/core/master/sw/qa/extras/uiwriter/data/autotext-multiple.dotx -OutFile "$b\Building Blocks.dotx"
       - name: What Slashtype finds
@@ -70,6 +71,8 @@ jobs:
           $ok = $bt.rows.Count -eq 24 -and $bt.rows[0].text -eq 'Answer number 1, sent on {date}' -and ($ah.rows.keyword -contains 'btw') -and ($ah.rows.keyword -contains 'farkey') -and ($ah.rows.keyword -notcontains 'teh') -and ($es.rows | Where-Object keyword -eq ':addr').text -eq "12 Mill Lane`nSpringfield`n"
           $ou = $f | Where-Object app -eq 'Outlook'; $wo = $f | Where-Object app -eq 'Word'
           $ok = $ok -and $ou.rows.Count -eq 18 -and $ou.leftOut -eq 1 -and ($ou.rows | Where-Object keyword -eq '/steps').text -eq "1. First`n  a. a side step`n  b. another`n2. Second`n  a. again`nDone." -and ($wo.rows.keyword -join ' ') -eq '/multiple /anothercomplex' -and $wo.rows[1].text -eq "Another`njksdjkfdskjfds`ncomplex"
+          $ac = $f | Where-Object app -eq 'AutoCorrect'; $want = (Get-Content tests\import\expected.json -Raw -Encoding utf8 | ConvertFrom-Json).'MSO1033.acl'
+          $ok = $ok -and $ac.rows.Count -eq $want.Count -and ($ac.rows.keyword -join ' ') -eq (($want | ForEach-Object { $_[0] }) -join ' ')
           "ALL RIGHT: $ok"; if (-not $ok) { exit 1 }
       - name: A person does it
         if: always()

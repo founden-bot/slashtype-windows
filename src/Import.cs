@@ -48,7 +48,7 @@ namespace Slashtype
         public static List<Haul> Look()
         {
             var all = new List<Haul>();
-            foreach (var (app, read) in new (string, Func<Haul>)[] { ("Outlook", FromOutlookHere), ("Word", FromWordHere), ("Beeftext", FromBeeftextHere), ("AutoHotkey", FromAutoHotkeyHere), ("espanso", FromEspansoHere) })
+            foreach (var (app, read) in new (string, Func<Haul>)[] { ("Outlook", FromOutlookHere), ("Word", FromWordHere), (AutoCorrect.App, FromAutoCorrectHere), ("Beeftext", FromBeeftextHere), ("AutoHotkey", FromAutoHotkeyHere), ("espanso", FromEspansoHere) })
                 try { var h = read(); if (h != null && h.Snippets.Count > 0) all.Add(h); }
                 catch (Exception e) { Log.Write("could not look at " + app + ": " + e.GetType().Name); }
             return all;
@@ -72,6 +72,14 @@ namespace Slashtype
         /// <summary>Word's AutoText is in Normal.dotm, its Quick Parts in Building Blocks.dotx, one folder per language and version.</summary>
         private static Haul FromWordHere() => Saved("Word", Templates().SelectMany(t => Files(t, "Normal.dotm", 0))
             .Concat(Files(Path.Combine(Folder(Environment.SpecialFolder.ApplicationData), "Microsoft", "Document Building Blocks"), "Building Blocks.dotx", 3)));
+
+        /// <summary>The AutoCorrect list all of Office shares, one file per language.</summary>
+        private static Haul FromAutoCorrectHere()
+        {
+            var all = new Haul { App = AutoCorrect.App };
+            foreach (var file in Files(Path.Combine(Folder(Environment.SpecialFolder.ApplicationData), "Microsoft", "Office"), "MSO*.acl", 0)) Join(all, Read(file));
+            return all;
+        }
 
         private static Haul Saved(string app, IEnumerable<string> files)
         {
@@ -167,7 +175,7 @@ namespace Slashtype
                 if (new FileInfo(path).Length > (word ? WordParts.LargestFile : LargestFile)) return new Haul { App = name, Problem = T("This file is too large to be a list of snippets.") };
                 byte[] bytes;
                 using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { bytes = new byte[file.Length]; int at = 0, n; while (at < bytes.Length && (n = file.Read(bytes, at, bytes.Length - at)) > 0) at += n; }
-                return word ? FromWord(name, bytes) : Parse(name, Decoded(bytes));
+                return word ? FromWord(name, bytes) : AutoCorrect.Is(bytes) ? AutoCorrect.Read(bytes) : Parse(name, Decoded(bytes));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return new Haul { App = name, Problem = T("This file could not be opened.") }; }
         }
@@ -440,9 +448,6 @@ namespace Slashtype
                 return keepEnd ? l : l.TrimEnd(' ', '\t');
             }));
         }
-
-        /// <summary>A keyword that starts with a letter or a number, so it is also the start of ordinary words.</summary>
-        public static bool IsPlain(string keyword) => keyword.Length > 0 && char.IsLetterOrDigit(keyword, 0);
 
         // ---- espanso -----------------------------------------------------------------------------------------------------
 

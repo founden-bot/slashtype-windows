@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "{0} sablon importálása",
  "Bring over {0}": "{0} importálása",
  "{0} of {1} chosen": "{0}/{1} kiválasztva",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Kerüljön / az AutoHotkey egyszerű szavai elé, hogy hosszabb szó belsejében soha ne cserélődjenek ki",
  "Your free library is full: it holds {0} snippets.": "Az ingyenes könyvtára megtelt: {0} sablon fér el benne.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Az ingyenes könyvtárban {0} sablon fér el, ezért a kiválasztottak közül csak az első {1} kerül át. Korlátlan számú sablonnal mind átkerül ({2}).",
  "Snippets that came over: {0}": "Importált sablonok: {0}",

@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "นำเข้าข้อความ {0} รายการ",
  "Bring over {0}": "นำเข้า {0} รายการ",
  "{0} of {1} chosen": "เลือกแล้ว {0} จาก {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "ใส่ / หน้าคำธรรมดาจาก AutoHotkey เพื่อไม่ให้ทำงานเมื่ออยู่ในคำที่ยาวกว่า",
  "Your free library is full: it holds {0} snippets.": "คลังข้อความแบบฟรีของคุณเต็มแล้ว: เก็บข้อความสำเร็จรูปได้ {0} รายการ",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "คลังข้อความแบบฟรีเก็บข้อความสำเร็จรูปได้ {0} รายการ จึงนำเข้าเฉพาะ {1} รายการแรกที่คุณเลือก หากใช้แบบไม่จำกัด จะนำเข้าครบทั้ง {2} รายการ",
  "Snippets that came over: {0}": "นำเข้าข้อความแล้ว {0} รายการ",

@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "استيراد النصوص الجاهزة: {0}",
  "Bring over {0}": "استيراد: {0}",
  "{0} of {1} chosen": "تم اختيار {0} من {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "وضع / قبل كلمات AutoHotkey العادية، حتى لا تُستبدل أبدًا داخل كلمة أطول",
  "Your free library is full: it holds {0} snippets.": "مكتبتك المجانية ممتلئة. تتسع لما يصل إلى {0} من النصوص الجاهزة.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "تتسع المكتبة المجانية لما يصل إلى {0} من النصوص الجاهزة، لذلك لن يُستورد إلا أول ما اخترته، وعدده: {1}. أما مع النصوص الجاهزة بلا حدود، فيُستورد كل ما اخترته، وعدده: {2}.",
  "Snippets that came over: {0}": "النصوص الجاهزة المستوردة: {0}",

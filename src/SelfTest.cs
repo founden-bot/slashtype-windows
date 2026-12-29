@@ -28,7 +28,7 @@ namespace Slashtype
                 if (c == '<') { m.Backspace(); if (field.Length > 0) field = field.Substring(0, field.Length - 1); continue; }
                 var match = m.Typed(c);
                 if (!match.Expands) { field += c; continue; }
-                field = field.Substring(0, field.Length - match.Erase) + "[" + match.Keyword + "]";
+                field = field.Substring(0, field.Length - match.Erase) + "[" + (match.Capital ? "^" : "") + match.Keyword + "]";
                 m.Expanded(']');
                 if (match.Replay) { field += c; m.Expanded(c); }
             }
@@ -50,7 +50,20 @@ namespace Slashtype
             Is("the shorter with punctuation", Typed("/mo, ok", k), "[/mo], ok");
             Is("another word is nothing", Typed("/moon ", k), "/moon ");
             Is("a corrected keyword", Typed("/sif<g", k), "[/sig]");
-            Is("a plain word at a word start", Typed("addr", k), "[addr]");
+            Is("a plain word waits for its end", Typed("addr", k), "addr");
+            Is("a plain word and a space", Typed("addr now", k), "[addr] now");
+            Is("a plain word and Enter", Typed("addr\n", k), "[addr]\n");
+            Is("never inside a longer word", Typed("address, addresses ", k), "address, addresses ");
+            Is("a plain word that starts a sentence", Typed("Addr, ok", k), "[^addr], ok");
+            Is("all in capitals is another word", Typed("ADDR ", k), "ADDR ");
+            string[] typist = { "pt", "Pt", "US", "24h", "tyvm.", "\u4F4F\u6240", "addr", "add" };
+            Is("a keyword of its own with a capital", Typed("Pt pt ", typist), "[Pt] [pt] ");
+            Is("capitals of its own count", Typed("us US ", typist), "us [US] ");
+            Is("a number at the start", Typed("24h ", typist), "[24h] ");
+            Is("a sign at the end is its end", Typed("tyvm.", typist), "[tyvm.]");
+            Is("Japanese has no space to wait for", Typed("\u4F4F\u6240", typist), "[\u4F4F\u6240]");
+            Is("the longer of two plain words", Typed("add addr adds ", typist), "[add] [addr] adds ");
+            Is("a capital for the text", Matcher.Capitalized("patient") + Matcher.Capitalized("\u00E9tat") + Matcher.Capitalized("5 mg"), "Patient\u00C9tat5 mg");
             Is("twice", Typed("/sig /sig", k), "[/sig] [/sig]");
             Is("signs", Typed("ok ;;", k), "ok [;;]");
             Is("case counts", Typed("/SIG", k), "/SIG");
@@ -132,7 +145,9 @@ namespace Slashtype
             Is("import: a broken file says so", Import.Parse("x.json", "{").Problem, "This file is not valid JSON.");
             Is("import: broken YAML too", Import.Parse("x.yml", "matches: [").Problem, "This file is not valid YAML.");
             Is("import: a Word file that is none", WordParts.Read(new byte[] { 80, 75, 3, 4, 0, 0 }, "Word"), null);
-            Is("import: a plain word", Import.IsPlain("btw") && !Import.IsPlain("/btw") && !Import.IsPlain(";btw"), true);
+            Is("import: AutoCorrect keeps abbreviations", AutoCorrect.IsAbbreviation("omw", "On my way!") && AutoCorrect.IsAbbreviation("mfg", "Mit freundlichen Grüßen"), true);
+            Is("import: AutoCorrect leaves corrections", AutoCorrect.IsAbbreviation("teh", "the") || AutoCorrect.IsAbbreviation("(c)", "©") || AutoCorrect.IsAbbreviation("recieve", "receive") || AutoCorrect.IsAbbreviation("should of", "should have") || AutoCorrect.IsAbbreviation("coxixar", "cochichar"), false);
+            if (File.Exists(Path.Combine(examples, "MSO1033.acl"))) Is("import: an AutoCorrect list cut short", AutoCorrect.Read(File.ReadAllBytes(Path.Combine(examples, "MSO1033.acl")).Take(120).ToArray()).Snippets.Count, 0);
 
             Environment.SetEnvironmentVariable("SLASHTYPE_SELFTEST", "1");
             Store.WriteSecret("selftest.dat", new Dictionary<string, object> { ["snippets"] = new[] { list[2].ToJson() } });

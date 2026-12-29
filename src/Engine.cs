@@ -357,13 +357,15 @@ namespace Slashtype
 
         private void Expand(Matcher.Match match, Key trigger, bool passed = false)
         {
-            if (passed) { Thread.Sleep(30); match.Erase = match.Keyword.Length; } // its last key is on its way into the app
+            if (passed) { Thread.Sleep(30); match.Erase = match.Typed.Length; } // its last key is on its way into the app
             Snippet snippet;
             lock (gate) if (!library.TryGetValue(match.Keyword, out snippet)) { matcher.Reset(); snippet = null; }
             if (snippet != null && Composing(Native.GetForegroundWindow())) { lock (gate) matcher.Reset(); snippet = null; }
             if (snippet == null) { if (!passed) Send(new List<Native.INPUT> { Again(trigger) }); return; }
-            int erase = match.Erase == 0 ? 0 : new StringInfo(match.Keyword.Substring(0, match.Erase)).LengthInTextElements;
-            var text = Put(snippet, erase, match.Keyword.Substring(0, match.Erase), match.Replay ? trigger : (Key?)null, out bool selected, out bool replayed);
+            int erase = match.Erase == 0 ? 0 : new StringInfo(match.Typed.Substring(0, match.Erase)).LengthInTextElements;
+            var used = snippet;
+            if (match.Capital) snippet = snippet.WithText(Matcher.Capitalized(snippet.Text));
+            var text = Put(snippet, erase, match.Typed.Substring(0, match.Erase), match.Replay ? trigger : (Key?)null, out bool selected, out bool replayed);
             char? last = text.Length > 0 ? text[text.Length - 1] : (char?)null;
             lock (gate) { if (selected) matcher.Reset(); else matcher.Expanded(replayed ? ' ' : last); }
             if (match.Replay && !replayed)
@@ -371,7 +373,7 @@ namespace Slashtype
                 PassOn(trigger);
                 lock (gate) matcher.Expanded(' ');
             }
-            Used?.Invoke(snippet, true);
+            Used?.Invoke(used, true);
         }
 
         /// <summary>A Japanese, Chinese or Korean input method is composing: its letters are not in the app yet.</summary>

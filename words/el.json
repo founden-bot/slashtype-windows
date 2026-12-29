@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Εισαγωγή προτύπων: {0}",
  "Bring over {0}": "Εισαγωγή: {0}",
  "{0} of {1} chosen": "Επιλεγμένα: {0} από {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Προσθήκη / πριν από τις απλές λέξεις του AutoHotkey, για να μην αντικαθίστανται ποτέ μέσα σε μεγαλύτερη λέξη",
  "Your free library is full: it holds {0} snippets.": "Η δωρεάν βιβλιοθήκη σας είναι γεμάτη: χωράει {0} πρότυπα.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Η δωρεάν βιβλιοθήκη χωράει {0} πρότυπα, οπότε εισάγονται μόνο τα πρώτα που επιλέξατε ({1}). Με απεριόριστα πρότυπα, εισάγονται όλα ({2}).",
  "Snippets that came over: {0}": "Πρότυπα που εισήχθησαν: {0}",

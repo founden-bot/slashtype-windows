@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Importă șabloane: {0}",
  "Bring over {0}": "Importă: {0}",
  "{0} of {1} chosen": "Selectate: {0} din {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Pune / înaintea cuvintelor simple din AutoHotkey, ca să nu fie expandate niciodată în interiorul unui cuvânt mai lung",
  "Your free library is full: it holds {0} snippets.": "Biblioteca ta gratuită este plină: numărul maxim de șabloane este {0}.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Numărul maxim de șabloane din biblioteca gratuită este {0}, așa că se importă doar primele alese ({1}). Cu șabloane nelimitate, se importă toate ({2}).",
  "Snippets that came over: {0}": "Șabloane importate: {0}",

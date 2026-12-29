@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "匯入 {0} 則常用文字",
  "Bring over {0}": "匯入 {0} 則",
  "{0} of {1} chosen": "已選取 {0}/{1} 則",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "在 AutoHotkey 的一般單字前加上 /，以免在更長的單字裡不小心展開",
  "Your free library is full: it holds {0} snippets.": "你的免費文字庫已滿：最多可儲存 {0} 則常用文字。",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "免費文字庫最多可儲存 {0} 則常用文字，因此會匯入所選的前 {1} 則。改為無上限後，{2} 則都能匯入。",
  "Snippets that came over: {0}": "已匯入的常用文字：{0} 則",

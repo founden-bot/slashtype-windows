@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Nhập {0} văn bản mẫu",
  "Bring over {0}": "Nhập {0} mẫu",
  "{0} of {1} chosen": "Đã chọn {0}/{1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Thêm / trước các từ thường của AutoHotkey để chúng không bao giờ bị thay khi nằm trong một từ dài hơn",
  "Your free library is full: it holds {0} snippets.": "Thư viện miễn phí của bạn đã đầy: thư viện này lưu được {0} văn bản mẫu.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Thư viện miễn phí lưu được {0} văn bản mẫu, nên chỉ {1} mẫu đầu tiên bạn chọn được nhập. Với văn bản mẫu không giới hạn, cả {2} mẫu đều được nhập.",
  "Snippets that came over: {0}": "Số văn bản mẫu đã nhập: {0}",

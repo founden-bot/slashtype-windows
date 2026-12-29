@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "{0} hazır metni aktar",
  "Bring over {0}": "{0} tane aktar",
  "{0} of {1} chosen": "{0} / {1} seçili",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "AutoHotkey’deki düz sözcüklerin başına / koy, böylece daha uzun bir sözcüğün içinde hiçbir zaman açılmazlar",
  "Your free library is full: it holds {0} snippets.": "Ücretsiz kitaplığınız dolu: en fazla {0} hazır metin tutar.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Ücretsiz kitaplık {0} hazır metin tutar; bu yüzden seçtiklerinizin yalnızca ilk {1} tanesi aktarılır. Sınırsız hazır metinle {2} tanesinin hepsi aktarılır.",
  "Snippets that came over: {0}": "Aktarılan hazır metin sayısı: {0}",

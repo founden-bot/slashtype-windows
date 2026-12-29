@@ -21,11 +21,10 @@ namespace Slashtype
     /// <summary>A snippet found in another app, as the list to choose from shows it.</summary>
     internal sealed class Coming : INotifyPropertyChanged
     {
-        public Found Found; public bool Slash;
+        public Found Found;
         private bool chosen = true;
         public bool Chosen { get => chosen; set { chosen = value; Say(nameof(Chosen)); Toggled?.Invoke(); } }
-        /// <summary>AutoHotkey waits for the space after a word and Slashtype does not, so a plain word gets a / in front.</summary>
-        public string Shown => Slash && Import.IsPlain(Found.Keyword) && Found.Keyword.Length < 64 ? "/" + Found.Keyword : Found.Keyword;
+        public string Shown => Found.Keyword;
         public string Line => (Found.Name.Length > 0 ? Found.Name + " · " : "") + SnippetSearch.Preview(Found.Text);
         public string App => Found.App;
         public Action Toggled;
@@ -188,9 +187,7 @@ namespace Slashtype
         internal void ShowImport(List<Haul> found)
         {
             hauls = found;
-            coming = hauls.SelectMany(h => h.Snippets).Where(s => !library.Has(s.Keyword)).GroupBy(s => s.Keyword).Select(g => new Coming { Found = g.First(), Slash = g.First().App == "AutoHotkey", Toggled = SayImport }).ToList();
-            coming.RemoveAll(c => library.Has(c.Shown));
-            ImportSlash.IsChecked = true;
+            coming = hauls.SelectMany(h => h.Snippets).Where(s => !library.Has(s.Keyword)).GroupBy(s => s.Keyword).Select(g => new Coming { Found = g.First(), Toggled = SayImport }).ToList();
             ImportList.ItemsSource = coming;
             Show(false); EditorView.Visibility = Visibility.Collapsed; ImportView.Visibility = Visibility.Visible;
             var from = hauls.Where(h => h.Snippets.Count > 0).Select(h => h.App + " (" + h.Snippets.Count + ")").ToList();
@@ -214,9 +211,7 @@ namespace Slashtype
             if (ImportView.Visibility != Visibility.Visible) return;
             int chosen = coming.Count(c => c.Chosen), room = library.Room, fit = Math.Min(chosen, room);
             ImportAll.Visibility = ImportList.Visibility = ImportGo.Visibility = found ? Visibility.Visible : Visibility.Collapsed;
-            ImportSlash.Visibility = coming.Any(c => c.App == "AutoHotkey" && Import.IsPlain(c.Found.Keyword)) ? Visibility.Visible : Visibility.Collapsed;
             ImportAll.IsChecked = chosen == coming.Count; ImportAll.Content = T("{0} of {1} chosen", chosen, coming.Count);
-            ImportSlashWords.Text = T("Put a / before AutoHotkey's plain words, so they never go off inside a longer word"); System.Windows.Automation.AutomationProperties.SetName(ImportSlash, ImportSlashWords.Text);
             ImportGo.Content = T("Bring over {0}", fit); ImportGo.IsEnabled = fit > 0;
             bool tooMany = found && chosen > room;
             ImportRoom.Visibility = tooMany ? Visibility.Visible : Visibility.Collapsed;
@@ -230,11 +225,6 @@ namespace Slashtype
             bool all = ImportAll.IsChecked == true;
             foreach (var c in coming) { c.Toggled = null; c.Chosen = all; c.Toggled = SayImport; }
             SayImport();
-        }
-
-        private void OnImportSlash(object sender, RoutedEventArgs e)
-        {
-            foreach (var c in coming.Where(c => c.App == "AutoHotkey")) { c.Slash = ImportSlash.IsChecked == true; c.Say(nameof(Coming.Shown)); }
         }
 
         private void OnImportGo(object sender, RoutedEventArgs e)
@@ -253,7 +243,7 @@ namespace Slashtype
 
         private void OnImportFile(object sender, RoutedEventArgs e)
         {
-            var pick = new Microsoft.Win32.OpenFileDialog { Title = T("Choose the file another app exported"), Multiselect = true, Filter = T("Snippet files") + "|*.json;*.btbackup;*.csv;*.tsv;*.yml;*.yaml;*.ahk;*.txt;*.dotm;*.dotx|" + T("All files") + "|*.*" };
+            var pick = new Microsoft.Win32.OpenFileDialog { Title = T("Choose the file another app exported"), Multiselect = true, Filter = T("Snippet files") + "|*.json;*.btbackup;*.csv;*.tsv;*.yml;*.yaml;*.ahk;*.txt;*.dotm;*.dotx;*.acl|" + T("All files") + "|*.*" };
             if (pick.ShowDialog(this) != true) return;
             ShowImport(pick.FileNames.Select(Import.Read).ToList());
         }

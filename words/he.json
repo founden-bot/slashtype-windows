@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "ייבוא תבניות: {0}",
  "Bring over {0}": "ייבוא: {0}",
  "{0} of {1} chosen": "נבחרו {0} מתוך {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "הוספת / לפני מילים רגילות מ-AutoHotkey, כדי שלעולם לא יוחלפו בתוך מילה ארוכה יותר",
  "Your free library is full: it holds {0} snippets.": "הספרייה החינמית שלכם מלאה. יש בה מקום ל-{0} תבניות.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "בספרייה החינמית יש מקום ל-{0} תבניות, ולכן ייובאו רק הראשונות שבחרתם: {1}. עם תבניות ללא הגבלה ייובאו כולן: {2}.",
  "Snippets that came over: {0}": "תבניות שיובאו: {0}",

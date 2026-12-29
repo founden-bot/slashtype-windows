@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Teksten overzetten ({0})",
  "Bring over {0}": "{0} overzetten",
  "{0} of {1} chosen": "{0} van {1} gekozen",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Een / voor de gewone woorden uit AutoHotkey zetten, zodat ze nooit binnen een langer woord worden vervangen",
  "Your free library is full: it holds {0} snippets.": "Je gratis bibliotheek is vol: er passen {0} teksten in.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "In de gratis bibliotheek passen {0} teksten, dus van je keuze gaan alleen de eerste mee ({1}). Met onbeperkt teksten gaan ze allemaal mee ({2}).",
  "Snippets that came over: {0}": "Overgezette teksten: {0}",

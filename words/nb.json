@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Importer tekstsnutter: {0}",
  "Bring over {0}": "Importer {0}",
  "{0} of {1} chosen": "{0} av {1} valgt",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Sett / foran vanlige ord fra AutoHotkey, så de aldri utløses inne i et lengre ord",
  "Your free library is full: it holds {0} snippets.": "Gratisbiblioteket ditt er fullt: Det har plass til {0} tekstsnutter.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Gratisbiblioteket har plass til {0} tekstsnutter, så du får med {1} av dem du valgte, regnet fra toppen. Uten grense får du med alle {2}.",
  "Snippets that came over: {0}": "Importerte tekstsnutter: {0}",

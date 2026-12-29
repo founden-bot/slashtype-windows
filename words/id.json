@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Impor {0} template",
  "Bring over {0}": "Impor {0}",
  "{0} of {1} chosen": "{0} dari {1} dipilih",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Tambahkan / di depan kata biasa dari AutoHotkey, agar tidak pernah terpicu di dalam kata yang lebih panjang",
  "Your free library is full: it holds {0} snippets.": "Pustaka gratis Anda sudah penuh: kapasitasnya {0} template.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Pustaka gratis memuat {0} template, jadi hanya {1} pilihan pertama Anda yang diimpor. Dengan template tanpa batas, semuanya ({2}) diimpor.",
  "Snippets that came over: {0}": "Template yang diimpor: {0}",

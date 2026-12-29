@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Tuo tekstipohjia: {0}",
  "Bring over {0}": "Tuo {0}",
  "{0} of {1} chosen": "{0}/{1} valittu",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Lisää / AutoHotkeyn tavallisten sanojen eteen, jotta ne eivät koskaan laukea pidemmän sanan sisällä",
  "Your free library is full: it holds {0} snippets.": "Ilmainen kirjastosi on täynnä: siihen mahtuu {0} tekstipohjaa.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Ilmaiseen kirjastoon mahtuu {0} tekstipohjaa, joten valitsemistasi tuodaan alusta lukien {1}. Rajattomaan kirjastoon tuodaan kaikki {2}.",
  "Snippets that came over: {0}": "Tuodut tekstipohjat: {0}",

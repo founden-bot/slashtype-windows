@@ -1,6 +1,6 @@
 # Slashtype for Windows
 
-Type `/keyword` in any app and it becomes the snippet's full text. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
+Type `/keyword` in any app and it becomes the snippet's full text. A plain abbreviation works as well: `pt` becomes "patient" at the space after it, never inside a longer word. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
 
 - **Live on Google Workspace Marketplace (Gmail Add-on):** [Slashtype for Gmail](https://workspace.google.com/marketplace/app/slashtype_text_expander_and_canned_respo/531809974917) — 1-click canned responses in Gmail web & mobile, **compose-only permission (cannot read your mail)**, 20 free snippets with your Google account, 29 languages, synced to Mac, Windows & phones ([slashtype.co/gmail](https://slashtype.co/gmail?utm_source=github-readme)).
 

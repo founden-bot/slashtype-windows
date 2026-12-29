@@ -1,6 +1,6 @@
-**New in 1.4.0: your Outlook Quick Parts and Word AutoText come over by themselves.** The first time Slashtype opens, it looks where classic Outlook and Word keep the texts you saved there, and offers them. No export needed, which neither program has.
+**New in 1.5.0: the abbreviations you already type work as they are.** `pt`, `omw` or `mfg`, with no sign in front: such a word becomes its text at the space, Enter or punctuation after it, and never inside a longer word like "ptosis". Until now a plain word went off at its last letter.
 
-- A part named "Payment reminder" becomes `/payment-reminder`, and works in every app: the new Outlook, Teams, a browser, a CRM.
-- Lists, tables and links come over as text. A date field stays a date that fills itself in, and a form field becomes a `[blank]` you tab to. Bold, colours and pictures stay behind.
-- Everything stays on your PC: the files are only read, and they stay as they are.
-- Already have Slashtype? Settings, then "Bring snippets from another app".
+- Start a sentence with one and its text starts with a capital too: `Pt` types "Patient". `PT` is left alone.
+- Office's AutoCorrect list comes over by itself, from Word and Outlook: only your own entries, not the spelling corrections Office brings. They keep the words you know.
+- The abbreviations you bring over from AutoHotkey, Beeftext or espanso keep their words too, where Slashtype used to put a `/` in front.
+- Keywords with a sign, like `/addr` or `;sig`, still become their text at the last letter.

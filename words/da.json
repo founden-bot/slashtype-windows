@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Hent standardtekster ({0})",
  "Bring over {0}": "Hent {0}",
  "{0} of {1} chosen": "{0} af {1} valgt",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Sæt / foran almindelige ord fra AutoHotkey, så de aldrig erstattes inde i et længere ord",
  "Your free library is full: it holds {0} snippets.": "Dit gratis bibliotek er fyldt: Der er plads til {0} standardtekster.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Det gratis bibliotek har plads til {0} standardtekster, så kun de første, du valgte, kommer med ({1}). Med ubegrænsede standardtekster kommer alle med ({2}).",
  "Snippets that came over: {0}": "Hentede standardtekster: {0}",

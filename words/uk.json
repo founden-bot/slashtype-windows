@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Перенести шаблони: {0}",
  "Bring over {0}": "Перенести: {0}",
  "{0} of {1} chosen": "Вибрано: {0} із {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Ставити / перед звичайними словами з AutoHotkey, щоб вони ніколи не спрацьовували всередині довшого слова",
  "Your free library is full: it holds {0} snippets.": "Ваша безкоштовна бібліотека заповнена. Ліміт шаблонів: {0}.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Ліміт шаблонів у безкоштовній бібліотеці: {0}, тому перенесуться лише перші з вибраних: {1}. Без обмежень перенесуться всі: {2}.",
  "Snippets that came over: {0}": "Перенесено шаблонів: {0}",

@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Importovat šablony: {0}",
  "Bring over {0}": "Importovat: {0}",
  "{0} of {1} chosen": "Vybráno {0} z {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Přidat / před obyčejná slova z AutoHotkey, aby se nikdy nenahrazovala uvnitř delšího slova",
  "Your free library is full: it holds {0} snippets.": "Vaše bezplatná knihovna je plná: má limit {0} šablon.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Bezplatná knihovna má limit {0} šablon, takže se z vybraných importují jen první ({1}). Se šablonami bez omezení se importují všechny ({2}).",
  "Snippets that came over: {0}": "Importované šablony: {0}",

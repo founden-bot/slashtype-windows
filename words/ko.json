@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "상용구 {0}개 가져오기",
  "Bring over {0}": "{0}개 가져오기",
  "{0} of {1} chosen": "{0}/{1}개 선택됨",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "AutoHotkey의 일반 단어 앞에 /를 붙여, 더 긴 단어 안에서 바뀌지 않게 하기",
  "Your free library is full: it holds {0} snippets.": "무료 라이브러리가 가득 찼어요. 상용구를 {0}개까지 저장할 수 있어요.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "무료 라이브러리에는 상용구를 {0}개까지 저장할 수 있어서, 선택한 것 중 처음 {1}개를 가져와요. 상용구 무제한이면 {2}개를 모두 가져와요.",
  "Snippets that came over: {0}": "가져온 상용구: {0}개",

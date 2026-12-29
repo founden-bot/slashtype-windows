@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "导入 {0} 条快捷短语",
  "Bring over {0}": "导入 {0} 条",
  "{0} of {1} chosen": "已选择 {0}/{1} 条",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "在 AutoHotkey 的普通单词前加上 /，以免在更长的单词中意外展开",
  "Your free library is full: it holds {0} snippets.": "你的免费短语库已满：最多可保存 {0} 条快捷短语。",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "免费短语库最多可保存 {0} 条快捷短语，因此会导入所选的前 {1} 条。不限数量后，{2} 条可全部导入。",
  "Snippets that came over: {0}": "已导入的快捷短语：{0} 条",

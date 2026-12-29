@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Importuj szablony: {0}",
  "Bring over {0}": "Importuj: {0}",
  "{0} of {1} chosen": "Wybrano {0} z {1}",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Dodaj / przed zwykłymi słowami z AutoHotkey, aby nigdy nie rozwijały się wewnątrz dłuższego słowa",
  "Your free library is full: it holds {0} snippets.": "Twoja darmowa biblioteka jest pełna: mieści do {0} szablonów.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "Darmowa biblioteka mieści do {0} szablonów, więc z wybranych zaimportujesz tylko pierwsze ({1}). Z szablonami bez limitu zaimportujesz wszystkie ({2}).",
  "Snippets that came over: {0}": "Zaimportowane szablony: {0}",

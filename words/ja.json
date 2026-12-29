@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "定型文{0}件を取り込む",
  "Bring over {0}": "{0}件を取り込む",
  "{0} of {1} chosen": "{0}/{1}件を選択中",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "AutoHotkeyの記号のない単語の前に / を付けて、長い単語の途中で展開されないようにする",
  "Your free library is full: it holds {0} snippets.": "無料のライブラリがいっぱいです。保存できる定型文は{0}件までです。",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "無料のライブラリに保存できる定型文は{0}件までなので、選択したうちの最初の{1}件を取り込みます。無制限にすると、{2}件すべてを取り込めます。",
  "Snippets that came over: {0}": "取り込んだ定型文: {0}件",

@@ -106,7 +106,6 @@
  "Bring over {0} snippets": "Texte übernehmen ({0})",
  "Bring over {0}": "{0} übernehmen",
  "{0} of {1} chosen": "{0} von {1} ausgewählt",
- "Put a / before AutoHotkey's plain words, so they never go off inside a longer word": "Den einfachen Wörtern aus AutoHotkey ein / voranstellen, damit sie nie innerhalb eines längeren Wortes ausgelöst werden",
  "Your free library is full: it holds {0} snippets.": "Deine kostenlose Sammlung ist voll: {0} Texte passen hinein.",
  "The free library holds {0} snippets, so the first {1} you chose come over. With unlimited snippets, all {2} do.": "In die kostenlose Sammlung passen {0} Texte. Von deiner Auswahl werden darum nur die ersten übernommen ({1}). Mit unbegrenzt vielen Texten werden alle übernommen ({2}).",
  "Snippets that came over: {0}": "Übernommene Texte: {0}",

@@ -19,6 +19,8 @@ namespace Slashtype
         /// <summary>On this PC only: made without an account, or not taken by the library yet.</summary>
         public bool Local;
 
+        public Snippet WithText(string text) => new Snippet { Id = Id, Keyword = Keyword, Name = Name, Text = text, Uses = Uses, Local = Local };
+
         public Dictionary<string, object> ToJson() => new Dictionary<string, object> { ["id"] = Id, ["keyword"] = Keyword, ["name"] = Name, ["text"] = Text, ["uses"] = Uses };
         public static Snippet From(object value, bool local)
         {
