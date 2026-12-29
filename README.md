@@ -19,7 +19,9 @@ scoop install slashtype/slashtype
 
 It works without an account for 20 snippets, and speaks the language of your Windows (29 of them). Windows 10 (1903) or later, x64 and Arm.
 
-**What it costs**: free for 20 snippets on one computer. $39 once, or $24 a year, or $3 a month, for as many snippets as you like on up to 5 computers, Windows and Mac mixed. A team pays one price for up to 25 computers: $240 a year or $29 a month. [Prices](https://slashtype.co/pricing?utm_source=github-windows)
+**What it costs**: free for 20 snippets on one computer (no account needed). $39 once, or $24 a year, or $3 a month, for unlimited snippets on up to 5 computers (Windows and Mac mixed, plus Gmail, Thunderbird, Edge, Firefox, iPhone & Android). Teams pay one flat price with zero per-seat billing: **$99/year Q1 Team Starter** for up to 10 computers (through 31 March 2027) or **$240/year** ($29/month) for up to 25 computers. [Prices](https://slashtype.co/pricing?utm_source=github-windows&utm_campaign=q1-2027) · [Teams](https://slashtype.co/teams?utm_source=github-windows&utm_campaign=q1-2027)
+
+> **Windows SmartScreen note**: The direct `.exe` installer is unsigned, so Windows may show *Windows protected your PC*. Click **More info → Run anyway** (or install via Chocolatey/Scoop above). Every release binary is built publicly in GitHub Actions with SHA-256 checksums.
 
 The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows), [Japanese](https://slashtype.co/ja/windows-teikeibun) and [Traditional Chinese](README.zh-TW.md).
 
