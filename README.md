@@ -1,5 +1,8 @@
 # Slashtype for Windows
 
+
+> **New Year 2027 offer (through January 31, 2027):** [Slashtype Personal Lifetime is **$19 once**](https://slashtype.co/deal/newyear?utm_source=github) instead of $39 (code `NEWYEAR27` applied automatically) — unlimited snippets across up to 5 Mac & Windows computers, no subscription. Teams: **$99/yr flat** for up to 10 computers ([Team Starter](https://slashtype.co/pricing?plan=team_starter_year&utm_source=github#plans)).
+
 Type `/keyword` in any app and it becomes the snippet's full text. A plain abbreviation works as well: `pt` becomes "patient" at the space after it, never inside a longer word. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
 
 - **Live on Google Workspace Marketplace (Gmail Add-on):** [Slashtype for Gmail](https://workspace.google.com/marketplace/app/slashtype_text_expander_and_canned_respo/531809974917) — 1-click canned responses in Gmail web & mobile, **compose-only permission (cannot read your mail)**, 20 free snippets with your Google account, 29 languages, synced to Mac, Windows & phones ([slashtype.co/gmail](https://slashtype.co/gmail?utm_source=github-readme)).
