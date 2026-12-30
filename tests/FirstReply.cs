@@ -30,7 +30,7 @@ internal static partial class LiveTest
             if (app.MainWindowHandle == IntPtr.Zero) throw new InvalidOperationException("No first window");
             Thread.Sleep(1500);
             Say("New PC, " + Environment.GetEnvironmentVariable("SLASHTYPE_LANGUAGE") + ", " + keyword + " -> " + expected);
-            foreach (var make in new Func<Target>[] { () => Edge(true), Notepad, MailDraft })
+            foreach (var make in new Func<Target>[] { () => Edge(false, trace: true), () => Edge(true), Notepad, MailDraft })
             {
                 try
                 {
@@ -45,7 +45,12 @@ internal static partial class LiveTest
                     Type(keyword, 65);
                     Thread.Sleep(2400);
                     Check(t.Name + " typed " + keyword, t.Read()?.TrimEnd('\r', '\n'), expected);
-                    if (!t.Name.StartsWith("Edge")) continue;
+                    if (t.Name == "Edge-textarea")
+                    {
+                        var title = Title(t.Window);
+                        Say("Input types: " + title.Substring(title.IndexOf(']') + 1));
+                    }
+                    if (!t.Name.StartsWith("Edge-editor")) continue;
 
                     // A second way in, with no slash. Search by the Japanese name too.
                     t.Clear();

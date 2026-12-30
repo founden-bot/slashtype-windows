@@ -59,5 +59,6 @@ jobs:
           }
           if (!$keyword -or !$text) { throw 'Missing starter' }
           Set-Content expected.txt -Value $text -Encoding utf8 -NoNewline
+          .\tests\PrepareDesktop.ps1
           .\live\LiveTest.exe "$env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe" proof --first-reply $keyword expected.txt
           exit $LASTEXITCODE

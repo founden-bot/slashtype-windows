@@ -290,7 +290,7 @@ internal static partial class LiveTest
     }
 
     /// <summary>A page in Edge that says in its title what its field holds.</summary>
-    static Target Edge(bool rich, string which = "msedge")
+    static Target Edge(bool rich, string which = "msedge", bool trace = false)
     {
         bool chrome = which == "chrome", firefox = which == "firefox";
         var exe = (firefox ? new[] { @"C:\Program Files\Mozilla Firefox\firefox.exe" } : chrome ? new[] { @"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" }
@@ -299,7 +299,10 @@ internal static partial class LiveTest
         var mark = rich ? "R[" : "A[";
         var page = Path.Combine(folder, rich ? "rich.html" : "area.html");
         var field = rich ? "<div id=f contenteditable style='white-space:pre-wrap;min-height:200px;border:1px solid'></div>" : "<textarea id=f rows=9 cols=70></textarea>";
-        File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;const s=()=>{document.title='" + (rich ? "R" : "A") + "['+encodeURIComponent(v())+']'};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
+        // Observe input types in an isolated test page. This only uses the shipped example.
+        var events = trace ? "const events=[];f.addEventListener('input',e=>events.push(e.inputType));" : "";
+        var suffix = trace ? "+events.join(',')" : "";
+        File.WriteAllText(page, "<!doctype html><meta charset=utf-8><title>start</title><body style='font:16px sans-serif'>" + field + "<script>const f=document.getElementById('f');const v=()=>f.value??f.innerText;" + events + "const s=()=>{document.title='" + (rich ? "R" : "A") + "['+encodeURIComponent(v())+']'" + suffix + "};f.oninput=s;f.focus();s();setInterval(()=>{s();if(document.activeElement!==f)f.focus()},60)</script>");
         var profile = Path.Combine(folder, which + "-" + rich); var url = "file:///" + page.Replace('\\', '/');
         if (firefox)
         {
