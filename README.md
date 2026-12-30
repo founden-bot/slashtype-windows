@@ -1,16 +1,15 @@
 # Slashtype for Windows
 
 
-> **New Year 2027 offer (through January 31, 2027):** [Slashtype Personal Lifetime is **$19 once**](https://slashtype.co/deal/newyear?utm_source=github) instead of $39 (code `NEWYEAR27` applied automatically) — unlimited snippets across up to 5 Mac & Windows computers, no subscription. Teams: **$99/yr flat** for up to 10 computers ([Team Starter](https://slashtype.co/pricing?plan=team_starter_year&utm_source=github#plans)).
+[Download for Windows](https://slashtype.co/windows?utm_source=github-windows&utm_medium=readme) · [日本語で試す](https://slashtype.co/ja/windows-teikeibun?utm_source=github-windows&utm_medium=readme)
 
-> **Jan 2027 Back-to-Desk Role Bundles (130 CC BY 4.0 shortcuts, 25–28 per role):** [Complete Support Desk (28)](https://slashtype.co/snippet-packs/complete-support-desk?utm_source=github&utm_medium=readme) · [Sales & Recruiting (26)](https://slashtype.co/snippet-packs/complete-sales-recruiting?utm_source=github&utm_medium=readme) · [Clinical Practice (26)](https://slashtype.co/snippet-packs/complete-clinical-practice?utm_source=github&utm_medium=readme) · [Legal Ops (25)](https://slashtype.co/snippet-packs/complete-legal-ops?utm_source=github&utm_medium=readme) · [Exec & Ops (25)](https://slashtype.co/snippet-packs/complete-exec-ops?utm_source=github&utm_medium=readme) · [Configure Solo ($19) or Team Starter ($99/yr) Rollout + Manager Memo](https://slashtype.co/switch?utm_source=github&utm_medium=readme)
+**Try a reply before signing in.** Start Slashtype. On an English PC, type `/thanks` in a blank email draft. The last letter inserts “Thank you for your message. I'll get back to you today.” Select that reply in the app, change the text and click **Save**. Type the shortcut again to check your own version.
 
-Type `/keyword` in any app and it becomes the snippet's full text. A plain abbreviation works as well: `pt` becomes "patient" at the space after it, never inside a longer word. This is the source of the Windows app from [slashtype.co](https://slashtype.co).
+**日本語版の使い方**　アプリを起動し、メールの下書きの空行で IME をオフ（A）にして `/orei` と入力します。Enter は不要です。「ご連絡いただきありがとうございます。」から始まる返信が入ります。文面は一覧から選んで編集し、「保存」を押すと変更できます。
 
-- **Live on Google Workspace Marketplace (Gmail Add-on):** [Slashtype for Gmail](https://workspace.google.com/marketplace/app/slashtype_text_expander_and_canned_respo/531809974917) — 1-click canned responses in Gmail web & mobile, **compose-only permission (cannot read your mail)**, 20 free snippets with your Google account, 29 languages, synced to Mac, Windows & phones ([slashtype.co/gmail](https://slashtype.co/gmail?utm_source=github-readme)).
-- **Live on Intercom App Store (NEW, 30 Dec 2026):** [Slashtype: Text Expander for Intercom Inbox](https://www.intercom.com/app-store/apps/slashtype-text-expander-snippets) — 20 workspace replies free with no account, auto-fills `{contact.first_name}` & `{admin.name}`, syncs with Team Starter ($99/yr flat, 10 seats) or Team ($240/yr flat, 25 seats) · [Guide & Privacy](https://slashtype.co/intercom) · [18 Free Intercom Macros](https://github.com/founden-bot/team-snippet-packs/blob/main/intercom-support-macros.md)
+If you imported a library or use a different display language, try a keyword in your list. To find a reply without its keyword, press **Ctrl+Alt+/**, search, then press **Enter**. In Japanese, search for **お礼**.
 
-**Try live in your browser (no install first)**: test `/keyword` expansion with Tab-filled `[blanks]` in the [live browser playground](https://slashtype.co/playground?utm_source=github-windows&utm_medium=readme&utm_campaign=browser-tryout), or drop your TextExpander / Beeftext / AutoHotkey / Espanso export into the [zero-upload browser importer](https://slashtype.co/import-snippets?utm_source=github-windows&utm_medium=readme&utm_campaign=browser-tryout) to test your own shortcuts before buying ($39 once for up to 5 computers, Mac and Windows mixed).
+The [first reply test](https://github.com/founden-bot/slashtype-windows/actions/workflows/first-reply.yml) follows the site’s installer link, checks the release digest and tries the installed app in an unsent Thunderbird draft, Edge and Notepad on a fresh Windows runner.
 
 **Install**: the setup file from [slashtype.co/windows](https://slashtype.co/windows) or the [releases](https://github.com/founden-bot/slashtype-windows/releases/latest), with [Chocolatey](https://community.chocolatey.org/packages/slashtype), or with [Scoop](https://scoop.sh):
 
@@ -27,9 +26,21 @@ It works without an account for 20 snippets, and speaks the language of your Win
 
 **What it costs**: free for 20 snippets on one computer (no account needed). $39 once, or $24 a year, or $3 a month, for unlimited snippets on up to 5 computers (Windows and Mac mixed, plus Gmail, Thunderbird, Edge, Firefox, iPhone & Android). Teams pay one flat price with zero per-seat billing: **$99/year Q1 Team Starter** for up to 10 computers (through 31 March 2027) or **$240/year** ($29/month) for up to 25 computers. [Prices](https://slashtype.co/pricing?utm_source=github-windows&utm_campaign=q1-2027) · [Teams](https://slashtype.co/teams?utm_source=github-windows&utm_campaign=q1-2027)
 
-> **Windows SmartScreen note**: The direct `.exe` installer is unsigned, so Windows may show *Windows protected your PC*. Click **More info → Run anyway** (or install via Chocolatey/Scoop above). Every release binary is built publicly in GitHub Actions with SHA-256 checksums.
+The installer is unsigned and Windows may show a SmartScreen warning. The Windows download page lists the SHA-256 digest for comparing your file with our release. If they differ, discard the file.
 
 The same page in [German](https://slashtype.co/de/textbausteine-windows), [French](https://slashtype.co/fr/raccourci-texte-windows), [Spanish](https://slashtype.co/es/expansor-de-texto-windows), [Portuguese](https://slashtype.co/pt-br/atalho-de-texto-windows), [Dutch](https://slashtype.co/nl/sneltoets-voor-tekst-windows), [Japanese](https://slashtype.co/ja/windows-teikeibun) and [Traditional Chinese](README.zh-TW.md).
+
+## More ways to use Slashtype
+
+> **New Year 2027 offer (through January 31, 2027):** [Slashtype Personal Lifetime is **$19 once**](https://slashtype.co/deal/newyear?utm_source=github) instead of $39 (code `NEWYEAR27` applied automatically). unlimited snippets across up to 5 Mac & Windows computers, no subscription. Teams: **$99/yr flat** for up to 10 computers ([Team Starter](https://slashtype.co/pricing?plan=team_starter_year&utm_source=github#plans)).
+
+> **Jan 2027 Back-to-Desk Role Bundles (130 CC BY 4.0 shortcuts, 25–28 per role):** [Complete Support Desk (28)](https://slashtype.co/snippet-packs/complete-support-desk?utm_source=github&utm_medium=readme) · [Sales & Recruiting (26)](https://slashtype.co/snippet-packs/complete-sales-recruiting?utm_source=github&utm_medium=readme) · [Clinical Practice (26)](https://slashtype.co/snippet-packs/complete-clinical-practice?utm_source=github&utm_medium=readme) · [Legal Ops (25)](https://slashtype.co/snippet-packs/complete-legal-ops?utm_source=github&utm_medium=readme) · [Exec & Ops (25)](https://slashtype.co/snippet-packs/complete-exec-ops?utm_source=github&utm_medium=readme) · [Configure Solo ($19) or Team Starter ($99/yr) Rollout + Manager Memo](https://slashtype.co/switch?utm_source=github&utm_medium=readme)
+
+
+- **Live on Google Workspace Marketplace (Gmail Add-on):** [Slashtype for Gmail](https://workspace.google.com/marketplace/app/slashtype_text_expander_and_canned_respo/531809974917). 1-click canned responses in Gmail web & mobile, **compose-only permission (cannot read your mail)**, 20 free snippets with your Google account, 29 languages, synced to Mac, Windows & phones ([slashtype.co/gmail](https://slashtype.co/gmail?utm_source=github-readme)).
+- **Live on Intercom App Store (NEW, 30 Dec 2026):** [Slashtype: Text Expander for Intercom Inbox](https://www.intercom.com/app-store/apps/slashtype-text-expander-snippets). 20 workspace replies free with no account, auto-fills `{contact.first_name}` & `{admin.name}`, syncs with Team Starter ($99/yr flat, 10 seats) or Team ($240/yr flat, 25 seats) · [Guide & Privacy](https://slashtype.co/intercom) · [18 Free Intercom Macros](https://github.com/founden-bot/team-snippet-packs/blob/main/intercom-support-macros.md)
+
+**Try live in your browser (no install first)** test your own shortcuts with Tab-filled `[blanks]` in the [live browser playground](https://slashtype.co/playground?utm_source=github-windows&utm_medium=readme&utm_campaign=browser-tryout), or drop your TextExpander / Beeftext / AutoHotkey / Espanso export into the [zero-upload browser importer](https://slashtype.co/import-snippets?utm_source=github-windows&utm_medium=readme&utm_campaign=browser-tryout) to test your own shortcuts before buying ($39 once for up to 5 computers, Mac and Windows mixed).
 
 ## Beside PhraseExpress, TextExpander, Text Blaze and the free ones
 

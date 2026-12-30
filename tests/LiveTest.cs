@@ -318,6 +318,12 @@ internal static partial class LiveTest
     }
     static string Title(IntPtr h) { var s = new StringBuilder(4000); GetWindowText(h, s, 4000); return s.ToString(); }
 
+    static void KeepDesktopFree()
+    {
+        if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted") return;
+        new Thread(() => { while (true) { foreach (var n in new[] { "wsl", "WindowsTerminal", "OpenConsole" }) foreach (var p in Process.GetProcessesByName(n)) try { p.Kill(); } catch (Exception) { } Thread.Sleep(400); } }) { IsBackground = true }.Start(); // the test machine's own update prompt
+    }
+
     static int Main(string[] args)
     {
         folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
@@ -329,7 +335,7 @@ internal static partial class LiveTest
         var app = Process.Start(new ProcessStartInfo(args[0]) { UseShellExecute = false });
         // A slow machine takes its time to start it: its window, which opens with it, must be there before the other app is.
         for (int i = 0; i < 100; i++) { try { if (File.ReadAllText(Path.Combine(home, "Slashtype.log")).Contains("watching keys") && Process.GetProcessById(app.Id).MainWindowHandle != IntPtr.Zero) break; } catch (Exception) { } Thread.Sleep(250); }
-        new Thread(() => { while (true) { foreach (var n in new[] { "wsl", "WindowsTerminal", "OpenConsole" }) foreach (var p in Process.GetProcessesByName(n)) try { p.Kill(); } catch (Exception) { } Thread.Sleep(400); } }) { IsBackground = true }.Start(); // the test machine's own update prompt
+        KeepDesktopFree();
         Thread.Sleep(4000);
         Say(Environment.OSVersion + ", " + RuntimeInformation.OSArchitecture + ", app as " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", memory " + (Process.GetProcessById(app.Id).PrivateMemorySize64 >> 20) + " MB");
         Shot("app");

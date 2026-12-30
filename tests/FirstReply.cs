@@ -12,6 +12,7 @@ internal static partial class LiveTest
     {
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
             throw new InvalidOperationException("Run the first-reply workflow on an isolated runner.");
+        KeepDesktopFree();
         var home = Path.Combine(folder, "new-pc");
         if (Directory.Exists(home)) throw new InvalidOperationException("Not a new PC");
         Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
