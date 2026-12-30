@@ -1,0 +1,63 @@
+name: First reply with the public Windows installer
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  type:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: ja, page: /ja/windows-teikeibun, os: windows-11-arm }
+          - { language: ja, page: /ja/windows-teikeibun, os: windows-2025 }
+          - { language: en, page: /windows, os: windows-2025 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      SLASHTYPE_LANGUAGE: ${{ matrix.language }}
+      PAGE: ${{ matrix.page }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Follow the product page to its public installer and compare the release digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $page = Invoke-WebRequest "https://slashtype.co$env:PAGE"
+          $link = ($page.Links | Where-Object { $_.href -like '/download/Slashtype-Setup.exe*' } | Select-Object -First 1).href
+          if (!$link) { throw 'No installer link on the page' }
+          # HEAD resolves the version without logging a conversion in analytics.
+          $resolved = (Invoke-WebRequest -Method Head "https://slashtype.co$link").BaseResponse.RequestMessage.RequestUri
+          if ($resolved.AbsoluteUri -notmatch '^https://slashtype\.co/download/windows/Slashtype-Setup-([0-9.]+)\.exe$') { throw 'Unexpected installer location' }
+          $tag = "v$($Matches[1])"
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" | ConvertFrom-Json
+          $asset = $release.assets | Where-Object { $_.name -eq $resolved.Segments[-1] }
+          Invoke-WebRequest $resolved -OutFile setup.exe
+          $digest = 'sha256:' + (Get-FileHash setup.exe).Hash.ToLowerInvariant()
+          if ($digest -ne $asset.digest) { throw 'Download differs from release' }
+          "$env:PAGE -> $link -> $resolved $digest"
+          $setup = Start-Process .\setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+          if ($setup.ExitCode) { throw "Setup failed $($setup.ExitCode)" }
+      - name: Open a fresh library and read the reply back from three other apps
+        run: |
+          dotnet build tests/LiveTest.csproj -c Release -o live --nologo -v q
+          if ($LASTEXITCODE) { exit 1 }
+          Invoke-WebRequest 'https://download.mozilla.org/?product=thunderbird-latest&os=win64&lang=en-US' -OutFile tb.exe
+          if ((Get-AuthenticodeSignature .\tb.exe).Status -ne 'Valid') { throw 'Thunderbird signature' }
+          7z x -bso0 tb.exe -otb
+          $env:THUNDERBIRD = "$PWD\tb\core\thunderbird.exe"
+          if (!(Test-Path $env:THUNDERBIRD)) { throw 'No Thunderbird' }
+          (Get-Item $env:THUNDERBIRD).VersionInfo.ProductVersion
+          if ($env:SLASHTYPE_LANGUAGE -eq 'en') {
+            $row = Get-Content src/Words.cs | Where-Object { $_.Contains('"Quick thank-you"') }
+            if ($row -notmatch '\("([^"]+)", "Quick thank-you", "([^"]+)"\)') { throw 'No English reply' }
+            $keyword = $Matches[1]; $text = $Matches[2]
+          } else {
+            $words = Get-Content "words/$env:SLASHTYPE_LANGUAGE.json" -Raw | ConvertFrom-Json
+            $keyword = $words.'starter2.keyword'; $text = $words.'starter2.text'
+          }
+          if (!$keyword -or !$text) { throw 'Missing starter' }
+          Set-Content expected.txt -Value $text -Encoding utf8 -NoNewline
+          .\live\LiveTest.exe "$env:LOCALAPPDATA\Programs\Slashtype\Slashtype.exe" proof --first-reply $keyword expected.txt
+          exit $LASTEXITCODE

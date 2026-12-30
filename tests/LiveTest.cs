@@ -14,7 +14,7 @@ using System.Windows.Forms;
 /// Types real keys into real apps on a real Windows desktop, with Slashtype running, and reads back what each app holds.
 /// LiveTest.exe &lt;Slashtype.exe or "store"&gt; &lt;folder for the report&gt;. The snippets are invented.
 /// </summary>
-internal static class LiveTest
+internal static partial class LiveTest
 {
     [StructLayout(LayoutKind.Sequential)] struct KEY { public ushort vk, scan; public uint flags, time; public IntPtr extra; }
     [StructLayout(LayoutKind.Sequential)] struct MOUSE { public int dx, dy; public uint data, flags, time; public IntPtr extra; }
@@ -306,7 +306,7 @@ internal static class LiveTest
             Directory.CreateDirectory(profile);
             File.WriteAllText(Path.Combine(profile, "user.js"), string.Join("\n", new[] { "browser.aboutwelcome.enabled", "browser.shell.checkDefaultBrowser", "datareporting.policy.dataSubmissionEnabled", "browser.sessionstore.resume_from_crash" }.Select(n => "user_pref(\"" + n + "\", false);")) + "\nuser_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");\nuser_pref(\"termsofuse.bypassNotification\", true);\n");
         }
-        Process.Start(new ProcessStartInfo(exe, firefox ? "-no-remote -profile \"" + profile + "\" -new-window \"" + url + "\"" : "--no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + profile + "\" --app=\"" + url + "\"") { UseShellExecute = false });
+        Process.Start(new ProcessStartInfo(exe, firefox ? "-no-remote -profile \"" + profile + "\" -new-window \"" + url + "\"" : "--mute-audio --no-first-run --no-default-browser-check --disable-features=msEdgeSidebarV2 --user-data-dir=\"" + profile + "\" --app=\"" + url + "\"") { UseShellExecute = false });
         IntPtr window = IntPtr.Zero;
         for (int i = 0; i < 80 && window == IntPtr.Zero; i++) { Thread.Sleep(250); var front = GetForegroundWindow(); if (Title(front).StartsWith(mark)) window = front; else foreach (var p in Process.GetProcessesByName(which)) if (p.MainWindowTitle.StartsWith(mark)) window = p.MainWindowHandle; }
         if (window == IntPtr.Zero) return null;
@@ -318,6 +318,7 @@ internal static class LiveTest
     static int Main(string[] args)
     {
         folder = Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
+        if (args.Length == 5 && args[2] == "--first-reply") return FirstReply(args[0], args[3], args[4]);
         var home = Path.Combine(folder, "home"); Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
         string S(string k, string t) => "{\"id\":\"" + Guid.NewGuid() + "\",\"keyword\":\"" + k + "\",\"name\":\"\",\"text\":\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"}";
         File.WriteAllText(Path.Combine(folder, "seed.json"), "{\"snippets\":[" + string.Join(",", S("/thanks", "Thank you, talk soon."), S("/phone", "0201234567"), S("/mo", "month"), S("btw", "by the way"), S("/monitor", "the monitor"), S("/A?", "Any questions"), S("/sig", Sig), S("/long", Long), S("/dear", "Dear {cursor}, thank you."), S("/see", "Dear [name], see you on [day]."), S("/plan", "Goal: [goal]\n[step] next\n\n[review date] review. Done"), S("/said", "Said: [what was said]\nSeen: [what you saw]\n\nPlan: [next step]\n[when]\nDone"), S("/note", "Client reports [situation] this week.\n\nMood: [mood], sleep [hours] hours.\n\nPlan: continue."), S("/ha", "Hi [name], hello"), S("/ina", "[inaudible]"), S("/happy", "happy"), S("/clip", "<{clipboard}>")) + "]}");
