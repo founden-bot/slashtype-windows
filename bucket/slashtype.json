@@ -1,29 +1,36 @@
 {
-  "version": "1.5.1",
-  "description": "Text expander for Windows. Type a short keyword such as /sig in any app and it becomes the full text.",
-  "homepage": "https://slashtype.co/windows",
-  "license": {
-    "identifier": "Proprietary",
-    "url": "https://slashtype.co/legal/terms"
-  },
-  "notes": [
-    "Slashtype is installed for your Windows account by its own installer, and it keeps itself up to date.",
-    "Open Slashtype from the Start menu: change a sample snippet and type its keyword in any app."
-  ],
-  "url": "https://github.com/founden-bot/slashtype-windows/releases/download/v1.5.1/Slashtype-Setup-1.5.1.exe#/slashtype-setup.exe",
-  "hash": "8064564a84933f11dde174c2237aedebe3d136de874a75a826eba3d1144867f4",
-  "installer": {
-    "script": [
-      "$setup = Start-Process -FilePath \"$dir\\slashtype-setup.exe\" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru",
-      "$setup.WaitForExit()",
-      "if ($setup.ExitCode -ne 0) { throw \"Slashtype's installer stopped with exit code $($setup.ExitCode)\" }",
-      "Remove-Item \"$dir\\slashtype-setup.exe\""
-    ]
-  },
-  "uninstaller": {
-    "script": [
-      "$un = \"$env:LOCALAPPDATA\\Programs\\Slashtype\\unins000.exe\"",
-      "if (Test-Path $un) { Start-Process -FilePath $un -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait }"
-    ]
-  }
+    "version": "1.5.1",
+    "description": "Fast local-first text expander for Windows 10 & 11 \u2014 type /keywords in any app, sync with Mac, import Outlook Quick Parts, Beeftext & AutoHotkey.",
+    "homepage": "https://slashtype.co/windows",
+    "license": {
+        "identifier": "Proprietary",
+        "url": "https://slashtype.co/legal/terms"
+    },
+    "url": "https://slashtype.co/download/windows/Slashtype-Setup-1.5.1.exe",
+    "hash": "8064564a84933f11dde174c2237aedebe3d136de874a75a826eba3d1144867f4",
+    "installer": {
+        "script": [
+            "Start-Process -FilePath \"$dir\\Slashtype-Setup-1.5.1.exe\" -ArgumentList '/VERYSILENT','/NORESTART',\"/DIR=$dir\" -Wait",
+            "Remove-Item \"$dir\\Slashtype-Setup-1.5.1.exe\" -Force -ErrorAction SilentlyContinue"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$unins = Get-ChildItem \"$dir\" -Filter 'unins*.exe' | Select-Object -First 1",
+            "if ($unins) { Start-Process -FilePath $unins.FullName -ArgumentList '/VERYSILENT','/NORESTART' -Wait }"
+        ]
+    },
+    "shortcuts": [
+        [
+            "Slashtype.exe",
+            "Slashtype"
+        ]
+    ],
+    "checkver": {
+        "url": "https://slashtype.co/api/windows/release",
+        "jsonpath": "$.version"
+    },
+    "autoupdate": {
+        "url": "https://slashtype.co/download/windows/Slashtype-Setup-$version.exe"
+    }
 }
