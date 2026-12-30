@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Windows.Automation;
 
 // Release smoke test on a fresh Windows runner only. Nothing here creates a snippet,
 // connects a library or sends mail. Check what the installed app puts in a real draft.
@@ -12,7 +13,6 @@ internal static partial class LiveTest
     {
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
             throw new InvalidOperationException("Run the first-reply workflow on an isolated runner.");
-        KeepDesktopFree();
         var home = Path.Combine(folder, "new-pc");
         if (Directory.Exists(home)) throw new InvalidOperationException("Not a new PC");
         Environment.SetEnvironmentVariable("SLASHTYPE_HOME", home);
@@ -20,15 +20,24 @@ internal static partial class LiveTest
         var app = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
         try
         {
-            for (int i = 0; i < 120; i++)
+            var log = Path.Combine(home, "Slashtype.log");
+            var clock = Stopwatch.StartNew();
+            bool watching = false;
+            while (clock.Elapsed.TotalSeconds < 90)
             {
                 app.Refresh();
                 if (app.HasExited) throw new InvalidOperationException("App closed");
-                if (app.MainWindowHandle != IntPtr.Zero && File.Exists(Path.Combine(home, "Slashtype.log"))
-                    && File.ReadAllText(Path.Combine(home, "Slashtype.log")).Contains("watching keys")) break;
+                try { watching = File.Exists(log) && File.ReadAllText(log).Contains("watching keys"); } catch (IOException) { }
+                if (app.MainWindowHandle != IntPtr.Zero && watching) break;
                 Thread.Sleep(250);
             }
-            if (app.MainWindowHandle == IntPtr.Zero) throw new InvalidOperationException("No first window");
+            Say("Ready check after " + clock.ElapsedMilliseconds + "ms. Window " + app.MainWindowHandle + ", hook " + watching);
+            if (app.MainWindowHandle == IntPtr.Zero || !watching)
+            {
+                if (File.Exists(log)) foreach (var line in File.ReadAllLines(log).Where(s => s.Contains("error:") || s.Contains("stopped:"))) Say(line);
+                throw new InvalidOperationException("First window or keyboard hook missing");
+            }
+            KeepDesktopFree();
             Thread.Sleep(1500);
             Say("New PC, " + Environment.GetEnvironmentVariable("SLASHTYPE_LANGUAGE") + ", " + keyword + " -> " + expected);
             foreach (var make in new Func<Target>[] { () => Edge(false, trace: true), () => Edge(true), Notepad, MailDraft })
@@ -46,6 +55,18 @@ internal static partial class LiveTest
                     Type(keyword, 65);
                     Thread.Sleep(2400);
                     Check(t.Name + " typed " + keyword, t.Read()?.TrimEnd('\r', '\n'), expected);
+                    if (t.Name == "Thunderbird compose")
+                    {
+                        var own = keyword == "/orei" ? "資料を確認して、金曜日までにご連絡します。" : "I’ll check the details and get back to you by Friday.";
+                        EditReply(app, keyword, expected, own);
+                        Front(t);
+                        if (GetForegroundWindow() != t.Window) throw new InvalidOperationException("Lost the draft");
+                        t.Clear();
+                        Thread.Sleep(350);
+                        Type(keyword, 65);
+                        Thread.Sleep(2200);
+                        Check(t.Name + " after Save", t.Read()?.TrimEnd('\r', '\n'), own);
+                    }
                     if (t.Name == "Edge-textarea")
                     {
                         var title = Title(t.Window);
@@ -79,6 +100,39 @@ internal static partial class LiveTest
             app.WaitForExit(4000);
         }
         return bad == 0 ? 0 : 1;
+    }
+
+    // Select the shipped example, edit it and save in the actual desktop UI.
+    static void EditReply(Process app, string keyword, string expected, string own)
+    {
+        app.Refresh();
+        var handle = app.MainWindowHandle;
+        Front(new Target { Window = handle });
+        if (GetForegroundWindow() != handle) throw new InvalidOperationException("Editor not in front");
+        var window = AutomationElement.FromHandle(handle);
+        AutomationElement Box(string id) => window.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, id)) ?? throw new InvalidOperationException("Missing " + id);
+        var list = Box("List");
+        var line = list.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, keyword));
+        if (line == null) throw new InvalidOperationException("Reply missing from the list");
+        var walker = TreeWalker.ControlViewWalker;
+        while (line != null && line.Current.ControlType != ControlType.ListItem) line = walker.GetParent(line);
+        if (line == null) throw new InvalidOperationException("No selectable reply");
+        ((SelectionItemPattern)line.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        Thread.Sleep(500);
+        var text = Box("TextBody");
+        var body = (ValuePattern)text.GetCurrentPattern(ValuePattern.Pattern);
+        Check("Selected reply in editor", body.Current.Value, expected);
+        if (body.Current.Value != expected) throw new InvalidOperationException("Wrong selection");
+        text.SetFocus();
+        Thread.Sleep(300);
+        Copy(own);
+        Chord(new ushort[] { 17 }, 0x41);
+        Chord(new ushort[] { 17 }, 0x56);
+        Thread.Sleep(500);
+        if (body.Current.Value != own) throw new InvalidOperationException("Editor did not accept the new text");
+        ((InvokePattern)Box("SaveButton").GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        Thread.Sleep(850);
     }
 
     static Target MailDraft()
