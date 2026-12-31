@@ -96,3 +96,12 @@ Using [Flow Launcher](https://www.flowlauncher.com/) on Windows? Install [Slasht
 - **日本語:** [Windows定型文ツール](https://slashtype.co/ja/windows-teikeibun?utm_source=github-windows) · [PhraseExpress代替](https://slashtype.co/ja/phraseexpress-alternative?utm_source=github-windows) · [Text Blaze代替](https://slashtype.co/ja/text-blaze-alternative?utm_source=github-windows)
 - **한국어:** [Windows 상용구 입력기](https://slashtype.co/ko/windows-text-expander?utm_source=github-windows) · [TextExpander 대안](https://slashtype.co/ko/textexpander-alternative-mac?utm_source=github-windows)
 - **Europe:** [DE PhraseExpress](https://slashtype.co/de/phraseexpress-alternative?utm_source=github-windows) · [DE Text Blaze](https://slashtype.co/de/text-blaze-alternative?utm_source=github-windows) · [FR PhraseExpress](https://slashtype.co/fr/alternative-phraseexpress?utm_source=github-windows) · [ES PhraseExpress](https://slashtype.co/es/alternativa-phraseexpress?utm_source=github-windows) · [NL PhraseExpress](https://slashtype.co/nl/phraseexpress-alternatief?utm_source=github-windows)
+
+## Check your existing Windows shortcuts in private before installing
+
+Verify in your browser tab (zero upload, zero account) which of your real shortcuts work as-is, convert automatically, need review, or skip:
+
+- **Beeftext** (JSON or CSV): [Check Beeftext combos](https://slashtype.co/beeftext-alternative?utm_source=github-windows-readme#check-snippets)
+- **AutoHotkey** (`.ahk` hotstrings): [Check AutoHotkey hotstrings](https://slashtype.co/autohotkey-hotstrings?utm_source=github-windows-readme#check-snippets)
+- **TextExpander for Windows** (CSV / `.textexpander`): [Check TextExpander export](https://slashtype.co/textexpander-windows-alternative?utm_source=github-windows-readme#check-snippets)
+
