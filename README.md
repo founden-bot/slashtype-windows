@@ -105,3 +105,11 @@ Verify in your browser tab (zero upload, zero account) which of your real shortc
 - **AutoHotkey** (`.ahk` hotstrings): [Check AutoHotkey hotstrings](https://slashtype.co/autohotkey-hotstrings?utm_source=github-windows-readme#check-snippets)
 - **TextExpander for Windows** (CSV / `.textexpander`): [Check TextExpander export](https://slashtype.co/textexpander-windows-alternative?utm_source=github-windows-readme#check-snippets)
 
+## 8 Ready-to-Import Role Desk Bundles (210 CC BY 4.0 Shortcuts)
+
+Start with a complete role library instead of typing snippets from scratch:
+- [Complete Developer & Engineering Desk (26)](https://slashtype.co/snippet-packs/complete-developer-desk?utm_source=github&utm_medium=readme) — `/devpr`, `/devlgtm`, `/devrepro`, `/devinc`, `/devsql`, `/devk8s`, `/devadr`, `/devoncl`
+- [Complete Support Desk (28)](https://slashtype.co/snippet-packs/complete-support-desk?utm_source=github&utm_medium=readme) — `/received`, `/details`, `/vipack`, `/bugfix`, `/outageok`, `/csat`
+- [Complete Sales & Recruiting Desk (26)](https://slashtype.co/snippet-packs/complete-sales-recruiting?utm_source=github&utm_medium=readme) — `/sintro`, `/swarm`, `/sbump`, `/sdisco`, `/srecap`, `/smap`
+- [Complete Accounting, Tax & Bookkeeping Desk (28)](https://slashtype.co/snippet-packs/complete-accounting-tax-desk?utm_source=github&utm_medium=readme) — `/taxeng`, `/taxorg`, `/taxw2`, `/tax1099`, `/taxk1`
+- Plus [Clinical Practice (26)](https://slashtype.co/snippet-packs/complete-clinical-practice?utm_source=github&utm_medium=readme), [Legal Ops (25)](https://slashtype.co/snippet-packs/complete-legal-ops?utm_source=github&utm_medium=readme), [Exec & Ops (25)](https://slashtype.co/snippet-packs/complete-exec-ops?utm_source=github&utm_medium=readme), and [Real Estate (26)](https://slashtype.co/snippet-packs/complete-real-estate-desk?utm_source=github&utm_medium=readme).
